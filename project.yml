@@ -1,0 +1,127 @@
+# Generate the Xcode project with: xcodegen generate   (Herdr.xcodeproj is not committed)
+name: Herdr
+options:
+  bundleIdPrefix: com.kfiducia
+  deploymentTarget:
+    iOS: "26.0"
+# Shared by the app and its extensions: their versions must always match.
+settings:
+  base:
+    DEVELOPMENT_TEAM: 98HL9432XR
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "0.1.14"
+    CURRENT_PROJECT_VERSION: "15"
+    SWIFT_VERSION: "6.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+packages:
+  HerdrKit:
+    path: .
+  # MIT. The terminal emulator and view for now; the shared Rust core (libghostty-vt) may replace it.
+  # Our fork: 1.99.6 + one commit making resetInputBuffer public (autocorrect needs it).
+  SwiftTerm:
+    url: https://github.com/kfiducia/SwiftTerm
+    revision: 90ec323aaff10fb8b9914946f8c1f1de79b4b5ac
+targets:
+  Herdr:
+    type: application
+    platform: iOS
+    sources:
+      - App/Sources
+      - Shared
+      - path: App/Resources
+        buildPhase: resources
+    dependencies:
+      - package: HerdrKit
+      - package: SwiftTerm
+      - target: HerdrNotify
+      - target: HerdrWidgets
+    entitlements:
+      path: App/Herdr.entitlements
+      properties:
+        # Development builds; exporting for App Store Connect switches it to production.
+        aps-environment: development
+        # App Attest, for registering with the push relay. Builds from Xcode use Apple's App Attest
+        # sandbox; TestFlight and App Store builds ignore this value and always use production.
+        com.apple.developer.devicecheck.appattest-environment: development
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)com.kfiducia.herdr.shared
+        # The at-a-glance snapshot the widgets and the notification extension share.
+        com.apple.security.application-groups:
+          - group.com.kfiducia.herdr
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.kfiducia.herdr
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: YES
+        # Standard encryption only (SSH: ML-KEM/X25519, AES-GCM; Apple CryptoKit): exempt.
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        INFOPLIST_KEY_CFBundleDisplayName: Herdr
+        INFOPLIST_KEY_NSFaceIDUsageDescription: Face ID unlocks the key Herdr uses to reach your machines.
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: Herdr connects to herdr-core on machines on your network.
+        INFOPLIST_KEY_NSSupportsLiveActivities: YES
+        # A bigger budget of immediate (priority-10) Live Activity pushes; the person can turn it
+        # off in Settings. The Macs send only news at that priority.
+        INFOPLIST_KEY_NSSupportsLiveActivitiesFrequentUpdates: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+
+  # Decrypts push payloads (ML-KEM-1024 + AES-GCM) so Apple only ever carries ciphertext.
+  HerdrNotify:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Notify
+    dependencies:
+      - package: HerdrKit
+    entitlements:
+      path: Notify/HerdrNotify.entitlements
+      properties:
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)com.kfiducia.herdr.shared
+        com.apple.security.application-groups:
+          - group.com.kfiducia.herdr
+    info:
+      path: Notify/Info.plist
+      properties:
+        CFBundleDisplayName: Herdr
+        # Without these xcodegen writes 1.0 (1), which must match the app's.
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.usernotifications.service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationService
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.kfiducia.herdr.notify
+
+  # Home and Lock Screen widgets and the Live Activity: "N need you · N working · N done".
+  # Reads the snapshot the app and the notification extension write to the App Group.
+  HerdrWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Widgets
+      - Shared
+    dependencies:
+      - package: HerdrKit
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+      - sdk: ActivityKit.framework
+    entitlements:
+      path: Widgets/HerdrWidgets.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.kfiducia.herdr
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Herdr
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.kfiducia.herdr.widgets

@@ -1,0 +1,16 @@
+⏺ Two ways to land this; I need your call.
+
+───────────────────────────────────────────────────────────────────────────
+ ☐ Approach
+
+ How should the board answer a question?
+
+   1. Press the key directly
+      Fast, but blind to a changed screen
+ ❯ 2. Read the screen again, then press (Recommended)
+      Checks the question first
+   3. Type something.
+───────────────────────────────────────────────────────────────────────────
+   4. Chat about this
+
+ Enter to select · ↑/↓ to navigate · Esc to cancel

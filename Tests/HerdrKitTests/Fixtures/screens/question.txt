@@ -1,0 +1,27 @@
+⏺ Removing the worktree for #297 now that it is merged.
+
+───────────────────────────────────────────────────────────────────────────
+ Bash command
+
+ Remove the PR 297 worktree
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+ │ git -C ~/github/atlas worktree remove --force
+ │ ~/github/atlas/.claude/worktrees/wt-297c
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+ │ Hook PreToolUse:Bash requires confirmation for this command:
+ │ This removes a worktree by force. --force deletes it even when it
+ │ holds uncommitted changes or untracked/ignored files, which git can
+ │ not get back. Check that the worktree has nothing unsaved before
+ │ allowing. [settings]
+ settings.json to update hooks
+
+ Do you want to proceed?
+ ❯ 1. Yes
+   2. No
+
+ Esc to cancel · Tab to amend
+─────────────────────────────────────────── Draft PR backlog + auto-merge ─
+
+  2 tasks (1 done, 1 in progress, 0 open)
+  ✔ Bring 12 atlas drafts up to date with main
+  ◼ Get each atlas draft green, then merge

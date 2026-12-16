@@ -1,0 +1,21 @@
+
+  The local test server and Metro are still running on buildmac, ready for
+  the simulator check.
+
+  Tell me which way to go: run that command and I'll look, then merge; or
+  say "merge it" and I'll merge without looking, then stop the test servers
+  and update the parity table.
+
+✻ Crunched for 15s · done 12:15 PM · 2 shells still running
+
+※ recap: The app's new settings screen is in PR #12 with all tests passing,
+  but unmerged because I couldn't check it in the simulator. Either run
+  ssh -t buildmac 'sudo xcodebuild -runFirstLaunch' so I can look, or say
+  "merge it".
+
+───────────────────────────────────────────────────────────────────────────
+❯ 
+───────────────────────────────────────────────────────────────────────────
+  🤖 Model (medium) | 🧠 120,000 (12%) | 💰 (status line text…
+  ⏸ manual mode on · 2 shells
+                                                                      /rc

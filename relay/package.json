@@ -1,0 +1,19 @@
+{
+  "name": "herdr-push",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Herdr push relay: App Attest registration and per-phone send tokens in front of APNs.",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "wrangler types src/worker-configuration.d.ts && tsc --noEmit",
+    "types": "wrangler types src/worker-configuration.d.ts",
+    "dry-run": "wrangler deploy --dry-run --outdir dist"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.10.4",
+    "typescript": "5.9.3",
+    "vitest": "4.1.12",
+    "wrangler": "4.171.1"
+  }
+}

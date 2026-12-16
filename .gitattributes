@@ -1,0 +1,5 @@
+* text=auto
+# The full threat model stays out of published copies. The public repository is made from `git archive`
+# output as a fresh repo (never a push, fork or visibility change of this one), so this line is what
+# keeps it out.
+docs/threat-models/ export-ignore

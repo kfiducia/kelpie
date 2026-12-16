@@ -1,0 +1,45 @@
+herdr-mobile
+Copyright 2026 Kyle Fiducia
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+It includes or derives from the third-party work listed below, each under its
+own licence.
+
+App icon (design/app-icon.svg and the AppIcon asset generated from it)
+  The ram shape is taken from Herdr's logo,
+  https://github.com/herdrdev/herdr/blob/HEAD/assets/logo.svg,
+  licensed under the Apache License, Version 2.0. The icon recolours it and
+  adds a dot; it is an independent client, not the official Herdr app.
+
+libcrux (Sources/CLibcrux/libcrux_internal.h)
+  Copyright (c) 2024 Cryspen. MIT License; the full text is at the top of
+  that file. Copied unmodified from OpenSSH portable; see
+  Sources/CLibcrux/NOTICE for the exact source and checksum.
+
+ML-DSA-44 entry points (Sources/CLibcrux/mldsa44.c)
+  Follows OpenSSH's libcrux-mlkem-mldsa.c, Copyright (c) 2026 Damien Miller <djm@mindrot.org>,
+  under the ISC licence:
+
+    Permission to use, copy, modify, and distribute this software for any
+    purpose with or without fee is hereby granted, provided that the above
+    copyright notice and this permission notice appear in all copies.
+
+    THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+    WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+    MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+    ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+    WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+    ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+    OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+JetBrains Mono (App/Resources/Fonts/JetBrainsMono-Variable.ttf)
+  Copyright 2020 The JetBrains Mono Project Authors. SIL Open Font License,
+  Version 1.1; see App/Resources/Fonts/OFL-JetBrainsMono.txt.
+
+Symbols Nerd Font (App/Resources/Fonts/SymbolsNerdFont-Regular.ttf)
+  Copyright (c) 2014 Ryan L McIntyre. MIT License; see
+  App/Resources/Fonts/LICENSE-SymbolsNerdFont.txt.
+
+Swift package dependencies (SwiftTerm, swift-nio-ssh and others in
+Package.swift / project.yml) and the relay's npm dependencies are fetched at
+build time, not included here; each carries its own licence.
