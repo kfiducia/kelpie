@@ -61,7 +61,7 @@ struct LockScreenActivity: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 16) {
-                Label("Herdr", systemImage: "terminal").font(.caption.weight(.semibold))
+                Label("Kelpie", systemImage: "terminal").font(.caption.weight(.semibold))
                     .foregroundStyle(state.needsYou > 0 ? GlanceColor.needsYou : .secondary)
                 Spacer()
                 UpdatedLine(state: state, stale: stale).font(.caption2).foregroundStyle(.secondary)

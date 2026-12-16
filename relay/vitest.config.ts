@@ -20,7 +20,7 @@ export default defineConfig({
           APNS_KEY_PRODUCTION_P8: TEST_APNS_P8,
           APNS_KEY_PRODUCTION_ID: "PRODKEYID0",
           APNS_TEAM_ID: "98HL9432XR",
-          APNS_TOPIC: "com.kfiducia.herdr",
+          APNS_TOPIC: "com.kfiducia.kelpie",
           CHALLENGE_HMAC_KEY: "dGVzdC1vbmx5LWNoYWxsZW5nZS1rZXktMzItYnl0ZXM=",
         },
       },

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build Herdr for TestFlight from one exact commit, on a clean release branch at its pushed
+# Build Kelpie for TestFlight from one exact commit, on a clean release branch at its pushed
 # head. Builds only; never tags or uploads.
 #   release-build.sh <repo worktree on release/x.y.z> <out dir>
 set -euo pipefail
@@ -32,8 +32,8 @@ mkdir -p "$OUT/src"
 git -C "$REPO" archive "$head" | tar -x -C "$OUT/src"
 (cd "$OUT/src" && nix shell nixpkgs#xcodegen --command xcodegen generate --quiet)
 
-xcodebuild -project "$OUT/src/Herdr.xcodeproj" -scheme Herdr -configuration Release \
-  -destination 'generic/platform=iOS' -archivePath "$OUT/Herdr.xcarchive" \
+xcodebuild -project "$OUT/src/Kelpie.xcodeproj" -scheme Kelpie -configuration Release \
+  -destination 'generic/platform=iOS' -archivePath "$OUT/Kelpie.xcarchive" \
   -skipPackagePluginValidation DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic "${auth[@]}" archive -quiet
 
 cat >"$OUT/ExportOptions.plist" <<PLIST
@@ -47,25 +47,25 @@ cat >"$OUT/ExportOptions.plist" <<PLIST
   <key>manageAppVersionAndBuildNumber</key><false/>
 </dict></plist>
 PLIST
-env PATH="$SYS_PATH" xcodebuild -exportArchive -archivePath "$OUT/Herdr.xcarchive" \
+env PATH="$SYS_PATH" xcodebuild -exportArchive -archivePath "$OUT/Kelpie.xcarchive" \
   -exportPath "$OUT/export" -exportOptionsPlist "$OUT/ExportOptions.plist" "${auth[@]}" -quiet
 
-ipa="$OUT/export/Herdr.ipa"
+ipa="$OUT/export/Kelpie.ipa"
 [[ -f $ipa ]] || { echo "no IPA produced" >&2; exit 1; }
 mkdir -p "$OUT/check"
 unzip -q -o "$ipa" -d "$OUT/check"
-plist="$OUT/check/Payload/Herdr.app/Info.plist"
+plist="$OUT/check/Payload/Kelpie.app/Info.plist"
 bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")
 version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")
 build=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")
 encryption=$(/usr/libexec/PlistBuddy -c 'Print :ITSAppUsesNonExemptEncryption' "$plist")
-ents=$(codesign -d --entitlements - --xml "$OUT/check/Payload/Herdr.app" 2>/dev/null | plutil -convert json -o - -)
+ents=$(codesign -d --entitlements - --xml "$OUT/check/Payload/Kelpie.app" 2>/dev/null | plutil -convert json -o - -)
 echo "bundle=$bundle version=$version build=$build encryption=$encryption"
 # App Attest: TestFlight and App Store builds use production whatever this says (Apple's docs), so
 # it's printed, not checked; the capability must be on the App ID or signing fails before here.
 echo "$ents" | jq -c '{"application-identifier", "beta-reports-active", "get-task-allow", "aps-environment", "com.apple.developer.devicecheck.appattest-environment"}'
 # Fail rather than print: a wrong IPA must never reach the upload.
-[[ $bundle == com.kfiducia.herdr ]] || { echo "wrong bundle id $bundle" >&2; exit 1; }
+[[ $bundle == com.kfiducia.kelpie ]] || { echo "wrong bundle id $bundle" >&2; exit 1; }
 [[ $version == "${branch#release/}" ]] || { echo "version $version doesn't match $branch" >&2; exit 1; }
 [[ $encryption == false ]] || { echo "ITSAppUsesNonExemptEncryption is $encryption" >&2; exit 1; }
 [[ $(echo "$ents" | jq -r '."get-task-allow" // false') == false ]] || { echo "get-task-allow is set: not a distribution build" >&2; exit 1; }
@@ -73,11 +73,11 @@ echo "$ents" | jq -c '{"application-identifier", "beta-reports-active", "get-tas
 # TestFlight/App Store device tokens are production tokens: a development push entitlement
 # would register tokens no Mac can push to.
 [[ $(echo "$ents" | jq -r '."aps-environment" // ""') == production ]] || { echo "push is not signed for production" >&2; exit 1; }
-notify=$(codesign -d --entitlements - --xml "$OUT/check/Payload/Herdr.app/PlugIns/HerdrNotify.appex" 2>/dev/null | plutil -convert json -o - - | jq -r '."keychain-access-groups"[0] // ""')
-[[ $notify == *com.kfiducia.herdr.shared ]] || { echo "the notification extension can't reach the shared keychain group" >&2; exit 1; }
+notify=$(codesign -d --entitlements - --xml "$OUT/check/Payload/Kelpie.app/PlugIns/KelpieNotify.appex" 2>/dev/null | plutil -convert json -o - - | jq -r '."keychain-access-groups"[0] // ""')
+[[ $notify == *com.kfiducia.kelpie.shared ]] || { echo "the notification extension can't reach the shared keychain group" >&2; exit 1; }
 # The widgets read the snapshot the app and the notification extension write to the App Group.
-group=group.com.kfiducia.herdr
-for part in Herdr.app Herdr.app/PlugIns/HerdrNotify.appex Herdr.app/PlugIns/HerdrWidgets.appex; do
+group=group.com.kfiducia.kelpie
+for part in Kelpie.app Kelpie.app/PlugIns/KelpieNotify.appex Kelpie.app/PlugIns/KelpieWidgets.appex; do
   groups=$(codesign -d --entitlements - --xml "$OUT/check/Payload/$part" 2>/dev/null | plutil -convert json -o - - | jq -r '."com.apple.security.application-groups" // [] | join(" ")')
   [[ " $groups " == *" $group "* ]] || { echo "$part isn't in the App Group $group" >&2; exit 1; }
 done

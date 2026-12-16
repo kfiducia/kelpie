@@ -1,4 +1,4 @@
-// Herdr push relay. The HTTP API is specified in CONTRACT.md; the design is in README.md.
+// Kelpie push relay. The HTTP API is specified in CONTRACT.md; the design is in README.md.
 // Nothing here logs tokens, send tokens, payloads or keys.
 
 import { AttestError, verifyAttestation } from "./appattest";

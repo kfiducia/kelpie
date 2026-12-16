@@ -4,7 +4,7 @@ import Testing
 @testable import HerdrKit
 
 @Suite struct PushRelayTests {
-    let base = URL(string: "https://herdr-push.example.workers.dev")!
+    let base = URL(string: "https://kelpie-push.example.workers.dev")!
 
     private func json(_ request: URLRequest) throws -> [String: Any] {
         let body = try #require(request.httpBody)
@@ -18,23 +18,23 @@ import Testing
     // MARK: URL
 
     @Test func theDeployedRelayIsTheDefaultAndAPlaceholderIsNot() {
-        #expect(PushRelay.configuredURL(override: nil)?.absoluteString == "https://herdr-push.kfiducia.workers.dev")
-        #expect(PushRelay.configuredURL(override: "")?.absoluteString == "https://herdr-push.kfiducia.workers.dev")
-        #expect(PushRelay.configuredURL(override: "https://herdr-push.REPLACE.workers.dev") == nil)
+        #expect(PushRelay.configuredURL(override: nil)?.absoluteString == "https://kelpie-push.kfiducia.workers.dev")
+        #expect(PushRelay.configuredURL(override: "")?.absoluteString == "https://kelpie-push.kfiducia.workers.dev")
+        #expect(PushRelay.configuredURL(override: "https://kelpie-push.REPLACE.workers.dev") == nil)
     }
 
     @Test func anOverrideIsUsedWhenItIsHTTPS() {
-        #expect(PushRelay.configuredURL(override: "https://herdr-push.kyle.workers.dev/")?.absoluteString == "https://herdr-push.kyle.workers.dev")
+        #expect(PushRelay.configuredURL(override: "https://kelpie-push.kyle.workers.dev/")?.absoluteString == "https://kelpie-push.kyle.workers.dev")
         #expect(PushRelay.configuredURL(override: " https://relay.test ")?.absoluteString == "https://relay.test")
         // The send token comes back in the answer: never over plain http.
-        #expect(PushRelay.configuredURL(override: "http://herdr-push.kyle.workers.dev") == nil)
+        #expect(PushRelay.configuredURL(override: "http://kelpie-push.kyle.workers.dev") == nil)
         #expect(PushRelay.configuredURL(override: "not a url") == nil)
         #expect(PushRelay.configuredURL(override: "https://relay.test/?x=1") == nil)
     }
 
     @Test func theOverrideComesFromUserDefaults() throws {
         let defaults = try #require(UserDefaults(suiteName: "PushRelayTests-\(UUID())"))
-        #expect(PushRelay.configuredURL(defaults: defaults)?.absoluteString == "https://herdr-push.kfiducia.workers.dev")
+        #expect(PushRelay.configuredURL(defaults: defaults)?.absoluteString == "https://kelpie-push.kfiducia.workers.dev")
         defaults.set("https://relay.test", forKey: PushRelay.overrideKey)
         #expect(PushRelay.configuredURL(defaults: defaults)?.absoluteString == "https://relay.test")
     }
@@ -60,7 +60,7 @@ import Testing
 
     @Test func aChallengeIsAPostToV1Challenge() throws {
         let request = PushRelay.challengeRequest(base: base)
-        #expect(request.url?.absoluteString == "https://herdr-push.example.workers.dev/v1/challenge")
+        #expect(request.url?.absoluteString == "https://kelpie-push.example.workers.dev/v1/challenge")
         #expect(request.httpMethod == "POST")
         #expect(request.value(forHTTPHeaderField: "Content-Type") == "application/json")
         #expect(try json(request).isEmpty)
@@ -70,7 +70,7 @@ import Testing
         let attestation = Data([0xa1, 0x02, 0xff])
         let request = try PushRelay.registerRequest(base: base, .init(keyID: "a2V5+/==", attestation: attestation, challenge: "ch-1",
                                                                          apnsToken: "00ff", environment: "sandbox", name: "Kyle's iPhone"))
-        #expect(request.url?.absoluteString == "https://herdr-push.example.workers.dev/v1/devices")
+        #expect(request.url?.absoluteString == "https://kelpie-push.example.workers.dev/v1/devices")
         #expect(request.httpMethod == "POST")
         let body = try json(request)
         #expect(Set(body.keys) == ["key_id", "attestation", "challenge", "apns_token", "environment", "name"])
@@ -110,7 +110,7 @@ import Testing
         let body = try PushRelay.updateBody(.init(challenge: "c", apnsToken: "ab"))
         let assertion = Data([1, 2, 3, 250])
         let request = try PushRelay.updateRequest(base: base, deviceID: "dev_1-x", body: body, assertion: assertion)
-        #expect(request.url?.absoluteString == "https://herdr-push.example.workers.dev/v1/devices/dev_1-x")
+        #expect(request.url?.absoluteString == "https://kelpie-push.example.workers.dev/v1/devices/dev_1-x")
         #expect(request.httpMethod == "POST")
         #expect(request.httpBody == body) // exactly the signed bytes
         #expect(request.value(forHTTPHeaderField: "X-Herdr-Assertion") == assertion.base64EncodedString())
@@ -119,7 +119,7 @@ import Testing
     @Test func aDeviceIDStaysOnePathSegment() throws {
         #expect(throws: PushRelay.RelayError.self) { try PushRelay.updateRequest(base: base, deviceID: "", body: Data(), assertion: Data()) }
         let request = try PushRelay.updateRequest(base: base, deviceID: "../a/b?c", body: Data(), assertion: Data())
-        #expect(request.url?.absoluteString == "https://herdr-push.example.workers.dev/v1/devices/..%2Fa%2Fb%3Fc")
+        #expect(request.url?.absoluteString == "https://kelpie-push.example.workers.dev/v1/devices/..%2Fa%2Fb%3Fc")
     }
 
     // MARK: Answers
@@ -159,7 +159,7 @@ import Testing
 
     // MARK: Plan
 
-    let state = RelayState(url: "https://herdr-push.example.workers.dev", deviceID: "d", sendToken: "s", keyID: "k",
+    let state = RelayState(url: "https://kelpie-push.example.workers.dev", deviceID: "d", sendToken: "s", keyID: "k",
                            environment: "sandbox", apnsToken: "aa", activityToken: nil, lastSyncMs: 1_000_000_000_000)
     // A day after the last sync.
     let now: UInt64 = 1_000_000_000_000 + 24 * 3600 * 1000
@@ -241,27 +241,27 @@ import Testing
     // MARK: Device record
 
     @Test func deviceRecordCarriesTheRelayOnlyWhenSet() throws {
-        let plain = DeviceRecord(token: "ab", environment: "sandbox", notifyKey: "k", topic: "com.kfiducia.herdr", name: "p", updatedMs: 1)
+        let plain = DeviceRecord(token: "ab", environment: "sandbox", notifyKey: "k", topic: "com.kfiducia.kelpie", name: "p", updatedMs: 1)
         let plainJSON = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(plain)) as? [String: Any])
         #expect(plainJSON["relay"] == nil)
         #expect(try JSONDecoder().decode(DeviceRecord.self, from: JSONEncoder().encode(plain)) == plain)
 
         var withRelay = plain
-        withRelay.relay = .init(url: "https://herdr-push.example.workers.dev", sendToken: "tok")
+        withRelay.relay = .init(url: "https://kelpie-push.example.workers.dev", sendToken: "tok")
         let data = try JSONEncoder().encode(withRelay)
         let json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
         let relay = try #require(json["relay"] as? [String: Any])
         #expect(Set(relay.keys) == ["url", "send_token"])
-        #expect(relay["url"] as? String == "https://herdr-push.example.workers.dev")
+        #expect(relay["url"] as? String == "https://kelpie-push.example.workers.dev")
         #expect(relay["send_token"] as? String == "tok")
         // Today's fields stay alongside, for Macs that push directly.
         #expect(json["token"] as? String == "ab")
         #expect(try JSONDecoder().decode(DeviceRecord.self, from: data) == withRelay)
 
         // A record from an older phone (no relay) still reads; one from a newer phone reads here.
-        let old = #"{"token":"ab","environment":"sandbox","notify_key":"k","topic":"com.kfiducia.herdr","name":"p","updated_ms":1}"#
+        let old = #"{"token":"ab","environment":"sandbox","notify_key":"k","topic":"com.kfiducia.kelpie","name":"p","updated_ms":1}"#
         #expect(try JSONDecoder().decode(DeviceRecord.self, from: Data(old.utf8)) == plain)
-        let new = #"{"token":"ab","environment":"sandbox","notify_key":"k","topic":"com.kfiducia.herdr","name":"p","updated_ms":1,"relay":{"url":"https://r.test","send_token":"t"}}"#
+        let new = #"{"token":"ab","environment":"sandbox","notify_key":"k","topic":"com.kfiducia.kelpie","name":"p","updated_ms":1,"relay":{"url":"https://r.test","send_token":"t"}}"#
         #expect(try JSONDecoder().decode(DeviceRecord.self, from: Data(new.utf8)).relay == .init(url: "https://r.test", sendToken: "t"))
     }
 }

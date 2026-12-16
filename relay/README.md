@@ -1,4 +1,4 @@
-# herdr-push: the Herdr push relay
+# kelpie-push: the Herdr push relay
 
 A Cloudflare Worker that lets Macs push to a Herdr phone without holding Apple's APNs keys.
 The API it implements is in [CONTRACT.md](CONTRACT.md).
@@ -41,7 +41,7 @@ and shows Cloudflare's request metadata as well.
 
 **What a leaked send token can do.** Push to that one phone, within its rate limits (alerts:
 30 per minute and 300 per hour; Live Activity: 1 per 10 seconds and 400 per hour). It can't
-choose what the phone shows: the relay builds the visible alert itself ("Herdr" / "An agent
+choose what the phone shows: the relay builds the visible alert itself ("Kelpie" / "An agent
 needs you"), so the worst case is a phone buzzing with notifications that don't decrypt, plus
 Live Activity counts that are wrong until the next real update. It can't read anything, can't
 reach other phones, and can't change the phone's registration (that needs the phone's App
@@ -175,7 +175,7 @@ For the token route, use a scoped, short-lived Cloudflare API token (Workers Scr
 Account Settings Read) in place of `wrangler login`.
 
 1. **App Attest capability.** In the Apple Developer portal → Certificates, Identifiers &
-   Profiles → Identifiers → `com.kfiducia.herdr`, enable **App Attest**, then regenerate the
+   Profiles → Identifiers → `com.kfiducia.kelpie`, enable **App Attest**, then regenerate the
    provisioning profiles. The app's entitlement is
    `com.apple.developer.devicecheck.appattest-environment` (`development` for debug builds,
    `production` for release); that part is in the app PR.
@@ -206,7 +206,7 @@ Account Settings Read) in place of `wrangler login`.
    npx wrangler deploy
    ```
 
-   It serves at `https://herdr-push.<account-subdomain>.workers.dev`. That's the value for
+   It serves at `https://kelpie-push.<account-subdomain>.workers.dev`. That's the value for
    `PushRelay.baseURL` in HerdrKit.
 
 **Never add `routes` or a custom domain** to `wrangler.jsonc`: a hostname on kfiducia.com would

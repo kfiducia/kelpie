@@ -26,7 +26,7 @@ const freshIp = () => `198.51.${Math.floor(++ipCounter / 250)}.${ipCounter % 250
 async function call(path: string, init: { body?: string | object; headers?: Record<string, string>; ip?: string; method?: string } = {}): Promise<Response> {
   const body = init.body === undefined ? undefined : typeof init.body === "string" ? init.body : JSON.stringify(init.body);
   return exports.default.fetch(
-    new Request(`https://herdr-push.example.workers.dev${path}`, {
+    new Request(`https://kelpie-push.example.workers.dev${path}`, {
       method: init.method ?? "POST",
       body,
       headers: { "cf-connecting-ip": init.ip ?? freshIp(), "content-type": "application/json", ...init.headers },
@@ -401,14 +401,14 @@ describe("push: alerts", () => {
     expect(await res.json()).toEqual({ apns: 200 });
     const sent = lastApns();
     expect(sent.url).toBe(`https://api.sandbox.push.apple.com/3/device/${APNS_TOKEN}`);
-    expect(sent.headers.get("apns-topic")).toBe("com.kfiducia.herdr");
+    expect(sent.headers.get("apns-topic")).toBe("com.kfiducia.kelpie");
     expect(sent.headers.get("apns-push-type")).toBe("alert");
     expect(sent.headers.get("apns-priority")).toBe("10");
     expect(Number(sent.headers.get("apns-expiration"))).toBeGreaterThan(Date.now() / 1000);
     expect(sent.headers.get("authorization")).toMatch(/^bearer [\w-]+\.[\w-]+\.[\w-]+$/);
     expect(sent.body).toEqual({
       aps: {
-        alert: { title: "Herdr", body: "An agent needs you" },
+        alert: { title: "Kelpie", body: "An agent needs you" },
         "mutable-content": 1,
         sound: "default",
         category: "HERDR_PERMISSION",
@@ -438,7 +438,7 @@ describe("push: alerts", () => {
   it("omits an empty category and thread", async () => {
     const dev = await register();
     await push(dev, alert({ category: "", thread: "", priority: 5 }));
-    expect(lastApns().body.aps).toEqual({ alert: { title: "Herdr", body: "An agent needs you" }, "mutable-content": 1, sound: "default" });
+    expect(lastApns().body.aps).toEqual({ alert: { title: "Kelpie", body: "An agent needs you" }, "mutable-content": 1, sound: "default" });
     expect(lastApns().headers.get("apns-priority")).toBe("5");
   });
 
@@ -586,7 +586,7 @@ describe("push: Live Activity", () => {
     expect(res.status).toBe(200);
     const sent = lastApns();
     expect(sent.url).toBe(`https://api.sandbox.push.apple.com/3/device/${tok}`);
-    expect(sent.headers.get("apns-topic")).toBe("com.kfiducia.herdr.push-type.liveactivity");
+    expect(sent.headers.get("apns-topic")).toBe("com.kfiducia.kelpie.push-type.liveactivity");
     expect(sent.headers.get("apns-push-type")).toBe("liveactivity");
     expect(sent.headers.get("apns-priority")).toBe("5");
     const aps = sent.body.aps as Record<string, unknown>;

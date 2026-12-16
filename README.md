@@ -1,8 +1,25 @@
-# herdr-mobile
+# Kelpie
 
-Our own Herdr client for iPhone and iPad: the agents that need you, answered from the lock screen or the list, and a terminal that feels local.
+An unofficial [Herdr](https://herdr.dev) client for iPhone and iPad: the agents that need you, answered from the lock screen or the list, and a terminal that feels local. It talks to the open `herdr-core` on your machines directly, over SSH. Not affiliated with the Herdr project.
 
-The official Herdr phone app is closed source ([herdr-app#1223](https://github.com/herdrdev/herdr-app/issues/1223)) and has no notifications for agents waiting on you. This app talks to the open `herdr-core` directly, over SSH, with no relay.
+## Try it
+
+**[Join the TestFlight beta](https://testflight.apple.com/join/dBa61AmA)** (iPhone and iPad, iOS 26). You need a
+Mac (or other machine) running Herdr, reachable over SSH; Kelpie walks you through adding it.
+Notifications also need [our herdr-app fork](https://github.com/kfiducia/herdr-app) on that Mac. No accounts, no
+analytics: see the [privacy policy](PRIVACY.md).
+
+## How it differs from other Herdr phone clients
+
+There's an official app and several open-source ones (Heeler, herdr-ios, herdr-plus, and herdr-mobile forks). What Kelpie adds, as far as their own pages said on 2026-12-16:
+
+- **Answer from the lock screen.** Approve, deny or reply to an agent from the notification, without opening the app.
+- **Answers that can't land in the wrong place.** A reply goes in only if the agent still shows the exact dialog you saw.
+- **Post-quantum by default.** The SSH key exchange, the login key (sealed in the Secure Enclave behind Face ID) and the push payloads all use post-quantum cryptography.
+- **Push that reaches only your phone.** Pushes go through a small relay that holds Apple's push key. A phone registers with App Attest and gets a send token that can reach only that phone; the relay never sees notification text.
+- **Marks that match the desktop.** Unread, snooze, park and mute are shared with Herdr on the desktop through terminal labels.
+
+Push needs our desktop fork, [kfiducia/herdr-app](https://github.com/kfiducia/herdr-app), on your Macs; without it you still get the list, chat and terminal.
 
 ## What it does
 
@@ -38,11 +55,11 @@ iPhone ──ssh──▶ hc connect (framed JSON-RPC: calls, the event feed and
 | Path | What |
 | --- | --- |
 | `Sources/HerdrKit` | Protocol client, SSH transport and the pure logic: attention, marks, commands, transcripts, plan usage, presence, push sealing. Shared by the app and its extensions. |
-| `Sources/herdr-push` | The reference push sender (macOS command line): seals a message to each phone in `herdr-mobile-devices` and sends it to APNs. herdr-app's Rust sender must produce exactly what this produces; also handy for testing notifications. |
+| `Sources/kelpie-push` | The reference push sender (macOS command line): seals a message to each phone in `herdr-mobile-devices` and sends it to APNs. herdr-app's Rust sender must produce exactly what this produces; also handy for testing notifications. |
 | `Sources/CLibcrux` | Vendored ML-DSA-44 (from OpenSSH, with its NOTICE), for the login key. |
 | `App/Sources` | The iOS app (SwiftUI): list, terminal, chat, setup, actions. |
 | `Notify` | Notification service extension: decrypts each push and sets the real text and buttons. |
-| `Widgets` | Home/Lock Screen widgets and the Live Activity, from the snapshot in the App Group `group.com.kfiducia.herdr`. |
+| `Widgets` | Home/Lock Screen widgets and the Live Activity, from the snapshot in the App Group `group.com.kfiducia.kelpie`. |
 | `Shared` | Source compiled into both the app and the widget extension (`HerdrActivityAttributes`). |
 | `Tests/HerdrKitTests` | Unit tests (recorded feeds, fixtures), plus live probes against a real core. |
 | `scripts` | `device.sh` (development build onto a phone), `release-build.sh` / `release-upload.sh` (TestFlight from a tagged release branch). |
@@ -65,9 +82,9 @@ The SSH tests need a local sshd and are gated on `HERDR_SSH_TEST_DIR`, `HERDR_SS
 ## Build
 
 - **Toolchain:** Xcode with the iOS 26 SDK, and Swift 6.2.
-- **Project:** `Herdr.xcodeproj` isn't committed. Run `xcodegen generate` first (`nix shell nixpkgs#xcodegen`), then `xcodebuild … -skipPackagePluginValidation`. The scripts show the full lines.
+- **Project:** `Kelpie.xcodeproj` isn't committed. Run `xcodegen generate` first (`nix shell nixpkgs#xcodegen`), then `xcodebuild … -skipPackagePluginValidation`. The scripts show the full lines.
 - **Pinned forks:** SwiftTerm and swift-nio-ssh are our own forks, pinned to revisions.
-- **Signing:** `scripts/device.sh` and the release scripts sign with the App Store Connect API key, read from a secrets manager at run time (team 98HL9432XR, bundle `com.kfiducia.herdr`). The widgets also need the App Group `group.com.kfiducia.herdr` registered for the app and both extensions.
+- **Signing:** `scripts/device.sh` and the release scripts sign with the App Store Connect API key, read from a secrets manager at run time (team 98HL9432XR, bundle `com.kfiducia.kelpie`). The widgets also need the App Group `group.com.kfiducia.kelpie` registered for the app and both extensions.
 - **Releases:** `scripts/release-build.sh` builds only from a clean `release/x.y.z` branch at its pushed head. Tag that exact commit by hand (a signed `v<x.y.z>+<build>`). TestFlight takes only that build.
 
 ## Setup notes
@@ -80,11 +97,11 @@ The SSH tests need a local sshd and are gated on `HERDR_SSH_TEST_DIR`, `HERDR_SS
 The project is set up for the maintainer's Apple team, so a copy built under another team needs
 these changed first:
 
-- the team ID `98HL9432XR` and the `com.kfiducia.herdr` prefix used for bundle IDs, the App Group,
+- the team ID `98HL9432XR` and the `com.kfiducia.kelpie` prefix used for bundle IDs, the App Group,
   Keychain groups and the APNs topic. They appear in `project.yml`, the three `.entitlements` files,
-  the app and HerdrKit sources, the scripts, `Sources/herdr-push`, the relay's `wrangler.jsonc`
+  the app and HerdrKit sources, the scripts, `Sources/kelpie-push`, the relay's `wrangler.jsonc`
   (`APP_ID`, `APNS_TEAM_ID`, `APNS_TOPIC`) and the tests; find them all with
-  `grep -rnF -e 98HL9432XR -e com.kfiducia.herdr .`;
+  `grep -rnF -e 98HL9432XR -e com.kfiducia.kelpie .`;
 - the push relay. `PushRelay.baseURL` (`Sources/HerdrKit/PushRelay.swift`) points at the
   maintainer's relay, which accepts only this app's App Attest identity, so a copy with another team
   or bundle ID can't register there. Deploy your own (`relay/README.md`) and point `baseURL` at it.

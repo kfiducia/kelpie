@@ -15,18 +15,31 @@ final class HerdrTerminalView: TerminalView {
         Task { @MainActor [weak self] in self?.onAutomaticReply?(bytes[...]) }
     }
 
-    /// The keyboard button at the right of the bar above the keyboard hides the keyboard, so the
-    /// whole screen is for reading (tap the terminal to bring it back, even in a program that
-    /// tracks the mouse: `tapFocusesBeforeMouseReporting`). SwiftTerm's own button swaps the iPhone keyboard for its key panel instead: it sets `inputView` to that panel and
-    /// reloads, so catch that here. SwiftTerm rebuilds its bar on every size change, so rewiring
-    /// the button itself wouldn't stick.
-    override func reloadInputViews() {
-        if inputView != nil {
-            inputView = nil
-            _ = resignFirstResponder()
-            return
+    /// The keyboard went away (the bar's key, a drag down, another screen): let go of a held
+    /// Ctrl, or it would apply to a tap (a Ctrl+click) or the first key once it's back.
+    override func resignFirstResponder() -> Bool {
+        controlModifier = false
+        return super.resignFirstResponder()
+    }
+
+    /// Shift+Return on a hardware keyboard: a new line, as the ⇧↵ key sends.
+    var onShiftReturn: (() -> Void)?
+
+    /// An iPad or Bluetooth keyboard's Shift+Return types a new line instead of sending (the
+    /// on-screen keyboard never says Shift is down, hence the ⇧↵ key). Taken out before SwiftTerm
+    /// sees it; its release then sends nothing, as the press was never reported. Not while a
+    /// keyboard is composing (marked text): Return there belongs to the input method.
+    override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        guard let onShiftReturn, markedTextRange == nil else { return super.pressesBegan(presses, with: event) }
+        let shiftReturn = presses.filter { press in
+            guard let key = press.key else { return false }
+            let mods = key.modifierFlags.intersection([.shift, .control, .alternate, .command])
+            return mods == .shift && (key.keyCode == .keyboardReturnOrEnter || key.keyCode == .keypadEnter)
         }
-        super.reloadInputViews()
+        guard !shiftReturn.isEmpty else { return super.pressesBegan(presses, with: event) }
+        onShiftReturn()
+        let rest = presses.subtracting(shiftReturn)
+        if !rest.isEmpty { super.pressesBegan(rest, with: event) }
     }
 }
 
@@ -56,6 +69,8 @@ final class TerminalSession: NSObject {
     var deskPreferredFontSize: CGFloat?
     /// Drag down into the keyboard to put it away; one per session, however often the host is made.
     var keyboardDragDismiss: KeyboardDragDismiss?
+    /// The bar above the keyboard (`view.inputAccessoryView`); it holds the session weakly.
+    private var keyboardBar: KeyboardBarState!
     /// Each terminal's session still letting go (putting the size back, then detaching). The next
     /// session on it attaches after that, or a restore landing late (a quick switch to the chat and
     /// back) could leave the Mac's pane at the wrong size.
@@ -143,6 +158,10 @@ final class TerminalSession: NSObject {
         // With the keyboard down, a tap brings it back even while the program tracks the mouse
         // (otherwise SwiftTerm sends that tap as a click). With it up, taps click as usual.
         view.tapFocusesBeforeMouseReporting = true
+        // Our bar above the keyboard, not SwiftTerm's (KeyboardBar.swift).
+        keyboardBar = KeyboardBarState(session: self)
+        view.inputAccessoryView = KeyboardBarHost(state: keyboardBar)
+        view.onShiftReturn = { [weak self] in self?.press(.newline) }
         applyFont()
         echoLayer.isUserInteractionEnabled = false
         view.addSubview(echoLayer)
@@ -506,6 +525,9 @@ final class TerminalSession: NSObject {
     /// A key from the strip under the terminal, sent the way the keyboard would: arrows follow
     /// the program's cursor-key mode (some menus switch to application mode, ESC O A).
     func press(_ key: QuickKey) {
+        // A held Ctrl (the bar's ctrl key) doesn't apply to these keys: let it go, so it can't
+        // land on some later key or tap instead.
+        view.controlModifier = false
         guard phase == .live else { return }
         let app = mirror.applicationCursor
         let bytes: String = switch key {

@@ -44,7 +44,7 @@ struct InboxView: View {
             .task(id: groupBy == "space" ? model.machines.map(\.host).filter { model.links[$0] == .live } : []) {
                 if groupBy == "space" { await model.refreshSpaces() }
             }
-            .navigationTitle(model.needsYouCount > 0 ? "\(model.needsYouCount) need you" : "Herdr")
+            .navigationTitle(model.needsYouCount > 0 ? "\(model.needsYouCount) need you" : "Kelpie")
             .refreshable {
                 model.disconnectAll()
                 await model.connectAll()
@@ -89,7 +89,7 @@ struct InboxView: View {
                 peeking = row
                 model.openRequest = nil
             }
-            .alert("Herdr", isPresented: .constant(model.lastError != nil), presenting: model.lastError) { _ in
+            .alert("Kelpie", isPresented: .constant(model.lastError != nil), presenting: model.lastError) { _ in
                 Button("OK") { model.lastError = nil }
             } message: { Text($0) }
         }

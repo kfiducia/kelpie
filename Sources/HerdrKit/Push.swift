@@ -13,6 +13,8 @@ import Security
 ///   JSON of a `PushMessage`.
 /// The visible `aps.alert` stays generic ("An agent needs you") in case decryption fails.
 public enum PushSeal {
+    /// Wire constant shared with herdr-app's Rust sender: never rename it with the app, or
+    /// every phone stops decrypting.
     public static let info = Data("herdr-push-v1".utf8)
     public static let ciphertextLength = 1568
 
@@ -160,7 +162,7 @@ public struct DeviceRecord: Codable, Equatable, Sendable {
     public var relay: Relay?
 
     public struct Relay: Codable, Equatable, Sendable {
-        /// The relay's base URL (`https://herdr-push.<account>.workers.dev`).
+        /// The relay's base URL (`https://kelpie-push.<account>.workers.dev`).
         public var url: String
         /// Reaches this phone only, through `POST {url}/v1/push`.
         public var sendToken: String
@@ -203,7 +205,10 @@ public enum PushRegistration {
 
     /// Writes this device's record into the devices document on a core (or, with `on`, on a
     /// machine that core reaches). Compare-and-set on the document version; retried on a race.
-    public static func register(_ record: DeviceRecord, deviceID: String, with client: some CoreCalling, on machine: String? = nil) async throws {
+    /// `replacing`: older keys for this same phone (the old Herdr build's bare vendor ID), removed
+    /// in the same write so the Macs don't push every alert to the phone twice.
+    public static func register(_ record: DeviceRecord, deviceID: String, replacing: [String] = [], with client: some CoreCalling,
+                                on machine: String? = nil) async throws {
         for _ in 0..<3 {
             var params: [String: JSONValue] = ["name": .string(document)]
             if let machine { params["on"] = .string(machine) }
@@ -213,7 +218,9 @@ public enum PushRegistration {
             if case .object(let existing)? = current["value"] { devices = existing }
             let mine = try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(record))
             // Unchanged apart from the timestamp: don't rewrite the document on every connect.
-            if let existing = devices[deviceID], case .object(var old) = existing, case .object(var new) = mine {
+            let stale = replacing.filter { $0 != deviceID && devices[$0] != nil }
+            for key in stale { devices[key] = nil }
+            if stale.isEmpty, let existing = devices[deviceID], case .object(var old) = existing, case .object(var new) = mine {
                 old["updated_ms"] = nil
                 new["updated_ms"] = nil
                 if old == new { return }
@@ -238,7 +245,7 @@ public enum PushRegistration {
 /// Nothing secret passes through Swift memory here: the private key never leaves the enclave,
 /// and `dataRepresentation` is an enclave-wrapped blob that only this phone's enclave can use.
 public enum NotifyKey {
-    static let service = "com.kfiducia.herdr.notify"
+    static let service = "com.kfiducia.kelpie.notify"
     static let account = "notify-mlkem1024-a"
 
     /// Makes the key if there is none. Returns its public half (raw encapsulation key).
@@ -293,5 +300,5 @@ public enum NotifyKey {
 
 /// The keychain group the app and its notification extension share (team prefix included).
 public enum SharedKeychain {
-    public static let group = "98HL9432XR.com.kfiducia.herdr.shared"
+    public static let group = "98HL9432XR.com.kfiducia.kelpie.shared"
 }

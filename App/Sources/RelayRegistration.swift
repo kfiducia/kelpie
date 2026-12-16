@@ -336,9 +336,9 @@ actor RelayRegistration {
 /// unlock since boot. It's in this app's own access group (its application identifier), not the
 /// group shared with the notification extension, which has no use for the send token.
 enum RelayKeychain {
-    private static let service = "com.kfiducia.herdr.relay"
+    private static let service = "com.kfiducia.kelpie.relay"
     private static let account = "device-v1"
-    private static let group = "98HL9432XR.com.kfiducia.herdr"
+    private static let group = "98HL9432XR.com.kfiducia.kelpie"
 
     struct KeychainError: Error { var status: OSStatus }
 

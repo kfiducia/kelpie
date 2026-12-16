@@ -5,7 +5,7 @@ import os
 /// development build can be checked from the Mac with `devicectl device copy from`.
 /// Never write secrets here.
 enum Diagnostics {
-    private static let logger = Logger(subsystem: "com.kfiducia.herdr", category: "app")
+    private static let logger = Logger(subsystem: "com.kfiducia.kelpie", category: "app")
     private static let queue = DispatchQueue(label: "herdr.diagnostics")
 
     static func note(_ message: String) {

@@ -7,7 +7,7 @@ let package = Package(
     platforms: [.iOS(.v26), .macOS(.v26)],
     products: [
         .library(name: "HerdrKit", targets: ["HerdrKit"]),
-        .executable(name: "herdr-push", targets: ["herdr-push"]),
+        .executable(name: "kelpie-push", targets: ["kelpie-push"]),
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-nio.git", from: "2.80.0"),
@@ -29,7 +29,7 @@ let package = Package(
             ]
         ),
         // The reference push sender and test tool (macOS): see its header.
-        .executableTarget(name: "herdr-push", dependencies: ["HerdrKit"]),
+        .executableTarget(name: "kelpie-push", dependencies: ["HerdrKit"]),
         .testTarget(
             name: "HerdrKitTests",
             dependencies: ["HerdrKit"],

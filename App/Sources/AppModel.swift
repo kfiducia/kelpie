@@ -647,22 +647,25 @@ final class AppModel {
     /// `herdr-mobile-devices` document. The Mac running each agent reads it from its own core,
     /// so it's also written to every machine that core reaches.
     private func registerForPush(on host: String) async {
-        guard let token = pushToken, let client = calls[host] else { return }
+        // No vendor ID yet (e.g. a background launch before the first unlock): wait, rather than
+        // registering under a placeholder key that another phone could share.
+        guard let token = pushToken, let client = calls[host], UIDevice.current.identifierForVendor != nil else { return }
         do {
             let notifyKey = try NotifyKey.ensure(accessGroup: SharedKeychain.group)
             let record = DeviceRecord(token: token, environment: PushEnvironment.current, notifyKey: notifyKey.base64EncodedString(),
-                                      topic: "com.kfiducia.herdr", name: UIDevice.current.name,
+                                      topic: "com.kfiducia.kelpie", name: UIDevice.current.name,
                                       updatedMs: UInt64(Date().timeIntervalSince1970 * 1000),
                                       activityToken: activityToken, activityStartToken: activityStartToken, relay: relayEntry)
-            let id = UIDevice.current.identifierForVendor?.uuidString ?? "phone"
-            try await PushRegistration.register(record, deviceID: id, with: client)
+            let id = Self.phoneID
+            let old = Self.legacyPhoneIDs
+            try await PushRegistration.register(record, deviceID: id, replacing: old, with: client)
             let machines = (try? await client.call("machine.list", [:]))?["machines"]
             var others: [String] = []
             if case .array(let list)? = machines {
                 others = list.compactMap { $0["name"]?.string }
             }
             for machine in others {
-                do { try await PushRegistration.register(record, deviceID: id, with: client, on: machine) }
+                do { try await PushRegistration.register(record, deviceID: id, replacing: old, with: client, on: machine) }
                 catch { Diagnostics.note("push: couldn't register on \(machine): \(error)") }
             }
             Diagnostics.note("push: registered on \(host) and \(others.count) machine(s) it reaches")
@@ -963,7 +966,16 @@ final class AppModel {
     /// agent stays present while any screen for it is open.
     private var openScreens: [(token: UUID, row: Row)] = []
     private var presenceLoop: Task<Void, Never>?
-    private var presenceDevice: String { UIDevice.current.identifierForVendor?.uuidString ?? "phone" }
+    private var presenceDevice: String { Self.phoneID }
+
+    /// This phone's key in the shared `herdr-mobile-devices` and presence documents. The vendor ID
+    /// alone is shared by every com.kfiducia app on the phone, so the old Herdr build would
+    /// overwrite Kelpie's push record (and the other way round): prefix it with the app.
+    static var phoneID: String { "kelpie-" + (UIDevice.current.identifierForVendor?.uuidString ?? "phone") }
+    /// The key the old Herdr build registered this phone under. Kelpie replaces that record, so a
+    /// phone with both apps gets each alert once, in Kelpie. While the old app is still opened it
+    /// re-adds its record, and alerts come twice until Kelpie next connects: delete the old app.
+    static var legacyPhoneIDs: [String] { UIDevice.current.identifierForVendor.map { [$0.uuidString] } ?? [] }
 
     /// A terminal or chat screen for `row` opened (`open`) or closed. While one is open and the app
     /// is in front, the agent's Mac is told every `Presence.refresh`, so it doesn't alert about

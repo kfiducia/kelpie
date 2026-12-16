@@ -5,7 +5,7 @@ import SwiftUI
 import UIKit
 
 /// A live terminal, full screen: fits the phone, readable text, pinch to zoom, and a strip of
-/// keys (↑ ↓ Enter Esc) for answering prompts without opening the keyboard.
+/// keys (↑ ↓ Enter Esc ⇧↵) for answering prompts without opening the keyboard.
 struct TerminalScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -60,7 +60,7 @@ struct TerminalScreen: View {
                     // Another agent waiting on you slides in over the top.
                     WaitingBanner(current: row.agentKey)
                 }
-                // With the keyboard up, its own bar has these keys.
+                // With the keyboard up, the bar above it has these keys (KeyboardBar.swift).
                 if !keyboardShown, let session {
                     QuickKeyBar(session: session, showKeyboard: { _ = session.view.becomeFirstResponder() })
                 }
@@ -143,7 +143,7 @@ struct TerminalScreen: View {
         .onChange(of: keepDeskSize) { _, _ in reopen() }
         .onChange(of: autocorrect) { _, on in session?.autocorrect = on }
         // The list's alert is under this pushed screen: show answer errors (from the banner) here.
-        .alert("Herdr", isPresented: Binding(get: { model.lastError != nil }, set: { if !$0 { model.lastError = nil } }),
+        .alert("Kelpie", isPresented: Binding(get: { model.lastError != nil }, set: { if !$0 { model.lastError = nil } }),
                presenting: model.lastError) { _ in
             Button("OK") { model.lastError = nil }
         } message: { Text($0) }
@@ -360,10 +360,8 @@ private struct QuickKeyBar: View {
                 }
                 .padding(.horizontal, fit == .squeezed ? 0 : 8)
             }
-            // Claude Code takes Ctrl+J as a new line; Enter would send what's typed so far.
-            KeyCap(id: "key-newline", label: "New line", minWidth: minWidth, action: { session.press(.newline) }) {
-                Image(systemName: "text.append")
-            }
+            // Shift+Enter: a new line without sending what's typed so far.
+            NewLineKeyCap(id: "key-newline", minWidth: minWidth) { session.press(.newline) }
             // A full-screen program scrolls itself: a page at a time, or straight to the newest.
             KeyCap(id: "key-pagedown", label: "Page down", minWidth: minWidth, action: { session.press(.pageDown) }) {
                 Image(systemName: "chevron.down.2")
@@ -380,7 +378,7 @@ private struct QuickKeyBar: View {
 
 /// A key: fixed height, rounded, flat like a keyboard key. With no `minWidth` it may shrink
 /// below its content's width (the content is clipped) so a squeezed row still fits.
-private struct KeyCap<Content: View>: View {
+struct KeyCap<Content: View>: View {
     let id: String
     var label: String? = nil
     var prominent = false
@@ -409,7 +407,7 @@ private struct KeyCap<Content: View>: View {
 
 /// One key for all four arrows: press and drag toward a direction to send that arrow;
 /// keep dragging to send more (one per step). Lifting ends it.
-private struct ArrowPad: View {
+struct ArrowPad: View {
     /// In a squeezed row the pad shrinks with the other keys (up to its usual 48 pt).
     var squeezed = false
     let press: (TerminalSession.QuickKey) -> Void

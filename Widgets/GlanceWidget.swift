@@ -71,7 +71,7 @@ struct GlanceWidgetView: View {
 
     private var small: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Label("Herdr", systemImage: "terminal").font(.caption.weight(.semibold))
+            Label("Kelpie", systemImage: "terminal").font(.caption.weight(.semibold))
                 .foregroundStyle(state.needsYou > 0 ? GlanceColor.needsYou : .secondary)
             CountsColumn(state: state)
             Spacer(minLength: 0)
@@ -84,7 +84,7 @@ struct GlanceWidgetView: View {
     private var medium: some View {
         HStack(alignment: .top, spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {
-                Label("Herdr", systemImage: "terminal").font(.caption.weight(.semibold))
+                Label("Kelpie", systemImage: "terminal").font(.caption.weight(.semibold))
                     .foregroundStyle(state.needsYou > 0 ? GlanceColor.needsYou : .secondary)
                 CountsColumn(state: state)
             }

@@ -12,7 +12,7 @@ function indexOf(hay: Uint8Array, needle: Uint8Array): number {
 }
 
 const testRoot = () =>parseCertificate(pemToDer(TEST_ROOT_CERT_PEM));
-const APP_ID = "98HL9432XR.com.kfiducia.herdr";
+const APP_ID = "98HL9432XR.com.kfiducia.kelpie";
 
 describe("pinned Apple App Attest root", () => {
   it("has the expected SHA-256 fingerprint", async () => {

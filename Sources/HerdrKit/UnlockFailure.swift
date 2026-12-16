@@ -40,7 +40,7 @@ public enum UnlockFailure: Equatable, Sendable {
         switch self {
         case .canceled: nil
         case .lockedOut: "Face ID is locked after too many tries. Unlock the phone with its passcode, then tap Locked to connect."
-        case .unavailable: "Face ID isn't set up on this phone, and Herdr's key needs it. Set it up in Settings, then tap Locked to connect."
+        case .unavailable: "Face ID isn't set up on this phone, and Kelpie's key needs it. Set it up in Settings, then tap Locked to connect."
         case .keyLost: "This phone's key can't be opened any more (Face ID changed since it was made). Make a new one under Add a machine → This phone's key, and authorize it again on your machines."
         case .other(let words): "\(words) Tap Locked to try again."
         }

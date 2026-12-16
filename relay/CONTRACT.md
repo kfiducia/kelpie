@@ -11,12 +11,12 @@
 
 - **Relay code:** `relay/` inside **kfiducia/herdr-mobile**. Its own `package.json`, `wrangler.jsonc` and TypeScript, with tests via vitest and `@cloudflare/vitest-pool-workers`.
 - **Storage:** a Durable Object, or D1. The relay agent chooses and documents why. Per-token rate limiting needs strong consistency: a DO per device, or a DO rate limiter.
-- **Name:** `herdr-push`. The URL will be `https://herdr-push.<account-subdomain>.workers.dev`. The phone reads the base URL from a constant in `HerdrKit` (`PushRelay.baseURL`), overridable through `UserDefaults` for testing.
+- **Name:** `kelpie-push`. The URL will be `https://kelpie-push.<account-subdomain>.workers.dev`. The phone reads the base URL from a constant in `HerdrKit` (`PushRelay.baseURL`), overridable through `UserDefaults` for testing.
 - **Secrets (Worker secrets, never in git):**
   - `APNS_KEY_SANDBOX_P8` and `APNS_KEY_SANDBOX_ID` (the sandbox key's ID);
   - `APNS_KEY_PRODUCTION_P8` and `APNS_KEY_PRODUCTION_ID` (the production key's ID);
   - `APNS_TEAM_ID` = 98HL9432XR;
-  - `APNS_TOPIC` = com.kfiducia.herdr;
+  - `APNS_TOPIC` = com.kfiducia.kelpie;
   - `CHALLENGE_HMAC_KEY`: base64 of 32 random bytes (`openssl rand -base64 32`), signs challenges (added after review, 2026-12-12).
 - **Deploying the Worker and setting its secrets is the operator's call.** It is not part of building it.
 
@@ -46,7 +46,7 @@ The relay verifies the attestation per Apple's "Validating apps that connect to 
 - the certificate chain to the **Apple App Attest Root CA**;
 - the nonce: `SHA256(authData ‖ clientDataHash)`, where `clientDataHash = SHA256(UTF-8 of the challenge string)`, must equal the credCert extension `1.2.840.113635.100.8.2`;
 - the key id equals `SHA256` of the public key;
-- `rpIdHash == SHA256("98HL9432XR.com.kfiducia.herdr")`;
+- `rpIdHash == SHA256("98HL9432XR.com.kfiducia.kelpie")`;
 - the counter is 0;
 - the aaguid is `appattestdevelop` for `environment: "sandbox"` and `appattest` (with zero padding) for production;
 - the challenge is consumed.
@@ -92,7 +92,7 @@ Header `Authorization: Bearer <send_token>`. The body is one of:
 {"kind": "alert", "sealed": {"v": 1, "ct": "<b64>", "box": "<b64>"},
  "category": "HERDR_PERMISSION|HERDR_QUESTION|HERDR_INFO|", "thread": "<≤64 of [A-Za-z0-9._-]>", "priority": 10 | 5}
 ```
-- For `kind: "alert"`, **the relay builds `aps` itself**: a fixed visible alert `{"title":"Herdr","body":"An agent needs you"}`, `mutable-content: 1`, `sound: default`, plus the given category and thread-id. `sealed` goes in as `h`. An empty category or thread is left out. `thread` may only use `A-Z a-z 0-9 . _ -` (at most 64), so a sender's `core/terminal` thread ids need mapping (added after review).
+- For `kind: "alert"`, **the relay builds `aps` itself**: a fixed visible alert `{"title":"Kelpie","body":"An agent needs you"}`, `mutable-content: 1`, `sound: default`, plus the given category and thread-id. `sealed` goes in as `h`. An empty category or thread is left out. `thread` may only use `A-Z a-z 0-9 . _ -` (at most 64), so a sender's `core/terminal` thread ids need mapping (added after review).
 - So a token holder can't put arbitrary visible text on the phone. The notification service extension decrypts `h` and shows the real text.
 - `sealed` must have `v == 1`, `ct` must be base64 of exactly 1568 bytes, `box` must be base64 of at most 3000 bytes, and the whole payload must be at most 4096 bytes.
 

@@ -222,7 +222,7 @@ public enum GlanceLink: Equatable, Sendable {
 /// The snapshot in the App Group's defaults. Small and synchronous: the notification extension
 /// reads and writes it per push.
 public struct GlanceStore: @unchecked Sendable {
-    public static let appGroup = "group.com.kfiducia.herdr"
+    public static let appGroup = "group.com.kfiducia.kelpie"
     static let key = "glance.v1"
     let defaults: UserDefaults?
 

@@ -1,6 +1,6 @@
-// herdr-push: the reference push sender (macOS), and a way to test the phone's notifications.
+// kelpie-push: the reference push sender (macOS), and a way to test the phone's notifications.
 //
-//   swift run herdr-push --p8 <AuthKey.p8> --key-id <id> [--title T] [--body B] [--state blocked]
+//   swift run kelpie-push --p8 <AuthKey.p8> --key-id <id> [--title T] [--body B] [--state blocked]
 //                        [--kind permission] [--terminal t0] [--core studio] [--environment sandbox]
 //
 // Reads the phone records from this Mac's herdr-core (document herdr-mobile-devices), seals the
@@ -18,8 +18,8 @@ struct Options {
     var keyID = ""
     var team = "98HL9432XR"
     var environment = "sandbox"
-    var message = PushMessage(core: "studio", terminal: "t0", title: "Herdr test", body: "A test notification from herdr-push.",
-                              state: "blocked", kind: "permission", turn: 0, msg: "A test notification from herdr-push.")
+    var message = PushMessage(core: "studio", terminal: "t0", title: "Herdr test", body: "A test notification from kelpie-push.",
+                              state: "blocked", kind: "permission", turn: 0, msg: "A test notification from kelpie-push.")
 }
 
 func parse() -> Options {
@@ -73,13 +73,13 @@ for (id, value) in devices {
     guard let keyData = Data(base64Encoded: record.notifyKey) else { continue }
     let sealed = try PushSeal.seal(options.message, to: MLKEM1024.PublicKey(rawRepresentation: keyData))
     let payload: [String: Any] = [
-        "aps": ["alert": ["title": "Herdr", "body": "An agent needs you"], "mutable-content": 1,
+        "aps": ["alert": ["title": "Kelpie", "body": "An agent needs you"], "mutable-content": 1,
                 "category": options.message.category, "sound": "default",
                 "thread-id": options.message.core + "/" + options.message.terminal],
         "h": sealed,
     ]
     let body = try JSONSerialization.data(withJSONObject: payload)
-    let bodyFile = FileManager.default.temporaryDirectory.appendingPathComponent("herdr-push-\(id).json")
+    let bodyFile = FileManager.default.temporaryDirectory.appendingPathComponent("kelpie-push-\(id).json")
     try body.write(to: bodyFile)
     let host = options.environment == "production" ? "api.push.apple.com" : "api.sandbox.push.apple.com"
     let curl = Process()

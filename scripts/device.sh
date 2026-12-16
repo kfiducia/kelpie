@@ -21,9 +21,9 @@ fi
 
 . "$ROOT/scripts/asc-key.sh"
 
-xcodebuild -project "$ROOT/Herdr.xcodeproj" -scheme Herdr -configuration Release \
+xcodebuild -project "$ROOT/Kelpie.xcodeproj" -scheme Kelpie -configuration Release \
   -destination "id=$DEVICE" -derivedDataPath "$ROOT/build" -skipPackagePluginValidation \
   -allowProvisioningUpdates -authenticationKeyPath "$KEY_FILE" -authenticationKeyID "$KEY_ID" \
   -authenticationKeyIssuerID "$ISSUER" build -quiet
-xcrun devicectl device install app --device "$DEVICE" "$ROOT/build/Build/Products/Release-iphoneos/Herdr.app" >/dev/null
-xcrun devicectl device process launch --device "$DEVICE" --terminate-existing com.kfiducia.herdr
+xcrun devicectl device install app --device "$DEVICE" "$ROOT/build/Build/Products/Release-iphoneos/Kelpie.app" >/dev/null
+xcrun devicectl device process launch --device "$DEVICE" --terminate-existing com.kfiducia.kelpie

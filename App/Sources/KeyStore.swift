@@ -16,7 +16,7 @@ import Security
 ///   Enclave part never leaves the chip.
 /// One Face ID covers 60 s of use.
 enum KeyStore {
-    private static let service = "com.kfiducia.herdr.ssh"
+    private static let service = "com.kfiducia.kelpie.ssh"
     /// The Secure Enclave ML-KEM-1024 key (its wrapped form).
     private static let wrapAccount = "wrap-mlkem1024-b"
     /// The encrypted SSH key: ML-KEM-1024 ciphertext + AES-GCM sealed box.
@@ -33,7 +33,7 @@ enum KeyStore {
 
         var errorDescription: String? {
             switch self {
-            case .noSecureEnclave: "This device has no Secure Enclave, so Herdr can't protect its key."
+            case .noSecureEnclave: "This device has no Secure Enclave, so Kelpie can't protect its key."
             case .keychain(let status): "Keychain error \(status)."
             case .accessControl: "Couldn't set up Face ID protection for the key."
             case .corrupt: "The stored key can't be read. Make a new one under Machines → This phone's key."
