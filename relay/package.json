@@ -1,8 +1,8 @@
 {
-  "name": "herdr-push",
+  "name": "kelpie-push",
   "version": "0.1.0",
   "private": true,
-  "description": "Herdr push relay: App Attest registration and per-phone send tokens in front of APNs.",
+  "description": "Kelpie push relay: App Attest registration and per-phone send tokens in front of APNs.",
   "type": "module",
   "scripts": {
     "test": "vitest run",

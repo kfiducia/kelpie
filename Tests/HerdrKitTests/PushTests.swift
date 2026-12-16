@@ -40,7 +40,7 @@ import Testing
         long.msg = long.body
         let sealed = try PushSeal.seal(long, to: key.publicKey)
         let payload = try JSONSerialization.data(withJSONObject: [
-            "aps": ["alert": ["title": "Herdr", "body": "An agent needs you"], "mutable-content": 1, "category": "HERDR_PERMISSION"],
+            "aps": ["alert": ["title": "Kelpie", "body": "An agent needs you"], "mutable-content": 1, "category": "HERDR_PERMISSION"],
             "h": sealed,
         ])
         #expect(payload.count < 4096)
@@ -88,7 +88,7 @@ import Testing
             "doc.set": try json(#"{"version":4}"#),
         ])
         let client = RPCClient(transport: core)
-        let record = DeviceRecord(token: "abcd", environment: "sandbox", notifyKey: "AAAA", topic: "com.kfiducia.herdr", name: "iphone", updatedMs: 1)
+        let record = DeviceRecord(token: "abcd", environment: "sandbox", notifyKey: "AAAA", topic: "com.kfiducia.kelpie", name: "iphone", updatedMs: 1)
         try await PushRegistration.register(record, deviceID: "me", with: client)
         let set = try #require(core.sent.last)
         #expect(set["method"]?.string == "doc.set")
@@ -96,5 +96,21 @@ import Testing
         #expect(set["params"]?["value"]?["other-phone"] != nil)
         #expect(set["params"]?["value"]?["me"]?["token"]?.string == "abcd")
         #expect(set["params"]?["value"]?["me"]?["notify_key"]?.string == "AAAA")
+    }
+
+    @Test func registeringRemovesTheKeysItReplaces() async throws {
+        let core = FakeCore(answers: [
+            "doc.get": try json(#"{"version":3,"value":{"other-phone":{"token":"aa"},"OLD-UUID":{"token":"bb"},"me":{"token":"abcd","environment":"sandbox","notify_key":"AAAA","topic":"com.kfiducia.kelpie","name":"iphone","updated_ms":1}}}"#),
+            "doc.set": try json(#"{"version":4}"#),
+        ])
+        let client = RPCClient(transport: core)
+        let record = DeviceRecord(token: "abcd", environment: "sandbox", notifyKey: "AAAA", topic: "com.kfiducia.kelpie", name: "iphone", updatedMs: 2)
+        // Its own record is unchanged, but the stale key still has to go: it writes anyway.
+        try await PushRegistration.register(record, deviceID: "me", replacing: ["OLD-UUID", "me"], with: client)
+        let set = try #require(core.sent.last)
+        #expect(set["method"]?.string == "doc.set")
+        #expect(set["params"]?["value"]?["OLD-UUID"] == nil)
+        #expect(set["params"]?["value"]?["other-phone"] != nil)
+        #expect(set["params"]?["value"]?["me"]?["token"]?.string == "abcd")
     }
 }

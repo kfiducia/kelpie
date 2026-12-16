@@ -1,5 +1,5 @@
-# Generate the Xcode project with: xcodegen generate   (Herdr.xcodeproj is not committed)
-name: Herdr
+# Generate the Xcode project with: xcodegen generate   (Kelpie.xcodeproj is not committed)
+name: Kelpie
 options:
   bundleIdPrefix: com.kfiducia
   deploymentTarget:
@@ -9,8 +9,8 @@ settings:
   base:
     DEVELOPMENT_TEAM: 98HL9432XR
     CODE_SIGN_STYLE: Automatic
-    MARKETING_VERSION: "0.1.14"
-    CURRENT_PROJECT_VERSION: "15"
+    MARKETING_VERSION: "0.1.16"
+    CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "6.0"
     TARGETED_DEVICE_FAMILY: "1,2"
 packages:
@@ -22,7 +22,7 @@ packages:
     url: https://github.com/kfiducia/SwiftTerm
     revision: 90ec323aaff10fb8b9914946f8c1f1de79b4b5ac
 targets:
-  Herdr:
+  Kelpie:
     type: application
     platform: iOS
     sources:
@@ -33,10 +33,10 @@ targets:
     dependencies:
       - package: HerdrKit
       - package: SwiftTerm
-      - target: HerdrNotify
-      - target: HerdrWidgets
+      - target: KelpieNotify
+      - target: KelpieWidgets
     entitlements:
-      path: App/Herdr.entitlements
+      path: App/Kelpie.entitlements
       properties:
         # Development builds; exporting for App Store Connect switches it to production.
         aps-environment: development
@@ -44,20 +44,20 @@ targets:
         # sandbox; TestFlight and App Store builds ignore this value and always use production.
         com.apple.developer.devicecheck.appattest-environment: development
         keychain-access-groups:
-          - $(AppIdentifierPrefix)com.kfiducia.herdr.shared
+          - $(AppIdentifierPrefix)com.kfiducia.kelpie.shared
         # The at-a-glance snapshot the widgets and the notification extension share.
         com.apple.security.application-groups:
-          - group.com.kfiducia.herdr
+          - group.com.kfiducia.kelpie
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.kfiducia.herdr
+        PRODUCT_BUNDLE_IDENTIFIER: com.kfiducia.kelpie
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: YES
         # Standard encryption only (SSH: ML-KEM/X25519, AES-GCM; Apple CryptoKit): exempt.
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
-        INFOPLIST_KEY_CFBundleDisplayName: Herdr
-        INFOPLIST_KEY_NSFaceIDUsageDescription: Face ID unlocks the key Herdr uses to reach your machines.
-        INFOPLIST_KEY_NSLocalNetworkUsageDescription: Herdr connects to herdr-core on machines on your network.
+        INFOPLIST_KEY_CFBundleDisplayName: Kelpie
+        INFOPLIST_KEY_NSFaceIDUsageDescription: Face ID unlocks the key Kelpie uses to reach your machines.
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: Kelpie connects to herdr-core on machines on your network.
         INFOPLIST_KEY_NSSupportsLiveActivities: YES
         # A bigger budget of immediate (priority-10) Live Activity pushes; the person can turn it
         # off in Settings. The Macs send only news at that priority.
@@ -68,7 +68,7 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
 
   # Decrypts push payloads (ML-KEM-1024 + AES-GCM) so Apple only ever carries ciphertext.
-  HerdrNotify:
+  KelpieNotify:
     type: app-extension
     platform: iOS
     sources:
@@ -76,16 +76,16 @@ targets:
     dependencies:
       - package: HerdrKit
     entitlements:
-      path: Notify/HerdrNotify.entitlements
+      path: Notify/KelpieNotify.entitlements
       properties:
         keychain-access-groups:
-          - $(AppIdentifierPrefix)com.kfiducia.herdr.shared
+          - $(AppIdentifierPrefix)com.kfiducia.kelpie.shared
         com.apple.security.application-groups:
-          - group.com.kfiducia.herdr
+          - group.com.kfiducia.kelpie
     info:
       path: Notify/Info.plist
       properties:
-        CFBundleDisplayName: Herdr
+        CFBundleDisplayName: Kelpie
         # Without these xcodegen writes 1.0 (1), which must match the app's.
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
@@ -94,11 +94,11 @@ targets:
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationService
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.kfiducia.herdr.notify
+        PRODUCT_BUNDLE_IDENTIFIER: com.kfiducia.kelpie.notify
 
   # Home and Lock Screen widgets and the Live Activity: "N need you · N working · N done".
   # Reads the snapshot the app and the notification extension write to the App Group.
-  HerdrWidgets:
+  KelpieWidgets:
     type: app-extension
     platform: iOS
     sources:
@@ -110,18 +110,18 @@ targets:
       - sdk: SwiftUI.framework
       - sdk: ActivityKit.framework
     entitlements:
-      path: Widgets/HerdrWidgets.entitlements
+      path: Widgets/KelpieWidgets.entitlements
       properties:
         com.apple.security.application-groups:
-          - group.com.kfiducia.herdr
+          - group.com.kfiducia.kelpie
     info:
       path: Widgets/Info.plist
       properties:
-        CFBundleDisplayName: Herdr
+        CFBundleDisplayName: Kelpie
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.kfiducia.herdr.widgets
+        PRODUCT_BUNDLE_IDENTIFIER: com.kfiducia.kelpie.widgets

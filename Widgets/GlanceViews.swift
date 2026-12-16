@@ -42,7 +42,7 @@ struct UpdatedLine: View {
 
     var body: some View {
         if state.updatedMs == 0 {
-            Text("Open Herdr to connect")
+            Text("Open Kelpie to connect")
         } else {
             HStack(spacing: 3) {
                 if stale { Image(systemName: "clock.badge.exclamationmark") }

@@ -9,10 +9,10 @@ import Foundation
 /// Only the wire format lives here: the URL, the request bodies, the hashes App Attest signs and
 /// the answers. The App Attest calls and the Keychain are the app's (`RelayRegistration`).
 public enum PushRelay {
-    /// The relay's address: the `herdr-push` Worker on the kfiducia Cloudflare account (deployed
-    /// 2026-12-12; workers.dev only, no custom domain). A `REPLACE` placeholder (an override, or a
-    /// fork that hasn't deployed its own) still counts as not configured.
-    public static let baseURL = "https://herdr-push.kfiducia.workers.dev"
+    /// The relay's address: the `kelpie-push` Worker on the kfiducia Cloudflare account
+    /// (workers.dev only, no custom domain). A `REPLACE` placeholder (an override, or a fork
+    /// that hasn't deployed its own) still counts as not configured.
+    public static let baseURL = "https://kelpie-push.kfiducia.workers.dev"
     /// A different relay for testing (UserDefaults, a full https base URL).
     public static let overrideKey = "pushRelay.url"
 

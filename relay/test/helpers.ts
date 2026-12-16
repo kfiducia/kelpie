@@ -149,7 +149,7 @@ export interface Attested {
   keyPair: CryptoKeyPair;
 }
 
-const APP_ID = "98HL9432XR.com.kfiducia.herdr";
+const APP_ID = "98HL9432XR.com.kfiducia.kelpie";
 
 export async function fakeAttestation(o: AttestOptions): Promise<Attested> {
   const now = Date.now();

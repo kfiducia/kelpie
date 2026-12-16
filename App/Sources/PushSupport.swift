@@ -46,7 +46,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, @preconcurrency UNUser
               let message = try? JSONDecoder().decode(PushMessage.self, from: data) else {
             // The notification couldn't be read on the phone: never act on it blind.
             if response.actionIdentifier != UNNotificationDefaultActionIdentifier {
-                model.lastError = "That notification couldn't be read, so nothing was answered. Open the agent in Herdr."
+                model.lastError = "That notification couldn't be read, so nothing was answered. Open the agent in Kelpie."
             }
             return
         }
@@ -79,7 +79,7 @@ enum PushCategories {
                                            icon: UNNotificationActionIcon(systemImageName: "checkmark.circle"))
         let deny = UNNotificationAction(identifier: deny, title: "Deny", options: [.authenticationRequired, .destructive, .foreground],
                                         icon: UNNotificationActionIcon(systemImageName: "xmark.circle"))
-        let open = UNNotificationAction(identifier: open, title: "Open in Herdr", options: [.foreground],
+        let open = UNNotificationAction(identifier: open, title: "Open in Kelpie", options: [.foreground],
                                         icon: UNNotificationActionIcon(systemImageName: "terminal"))
         let reply = UNTextInputNotificationAction(identifier: reply, title: "Reply", options: [.authenticationRequired, .foreground],
                                                   textInputButtonTitle: "Send", textInputPlaceholder: "Answer")

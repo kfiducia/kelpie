@@ -3,5 +3,6 @@
 *.xcodeproj/xcuserdata/
 DerivedData/
 .DS_Store
+Kelpie.xcodeproj/
 Herdr.xcodeproj/
 build/

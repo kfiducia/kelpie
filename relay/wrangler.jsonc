@@ -1,10 +1,10 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "herdr-push",
+  "name": "kelpie-push",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-03",
 
-  // Served only on https://herdr-push.<account-subdomain>.workers.dev.
+  // Served only on https://kelpie-push.<account-subdomain>.workers.dev.
   // Deliberately NO "routes" and NO custom domains: a custom hostname on the operator's domain would
   // get its own publicly logged TLS certificate (see README, "Deploying").
   "workers_dev": true,
@@ -24,7 +24,7 @@
 
   // Non-secret settings. The App ID is the App Attest relying party: "<team id>.<bundle id>".
   "vars": {
-    "APP_ID": "98HL9432XR.com.kfiducia.herdr"
+    "APP_ID": "98HL9432XR.com.kfiducia.kelpie"
   },
 
   // Set with `wrangler secret put` (see README). Never in git.

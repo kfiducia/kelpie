@@ -159,7 +159,7 @@ struct ChatScreen: View {
         .navigationTitle(row.item.terminal.displayName)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.visible, for: .navigationBar)
-        .alert("Herdr", isPresented: Binding(get: { model.lastError != nil }, set: { if !$0 { model.lastError = nil } }),
+        .alert("Kelpie", isPresented: Binding(get: { model.lastError != nil }, set: { if !$0 { model.lastError = nil } }),
                presenting: model.lastError) { _ in
             Button("OK") { model.lastError = nil }
         } message: { Text($0) }

@@ -17,8 +17,8 @@ In scope:
 - the iOS and iPadOS app (`App/`), its notification service extension (`Notify/`), widgets and Live
   Activity (`Widgets/`, `Shared/`);
 - `Sources/HerdrKit`: the SSH transport, host-key checks, the protocol client and push decryption;
-- `Sources/herdr-push`, the reference push sender;
-- `relay/`, the `herdr-push` Cloudflare Worker that hands each phone a send token.
+- `Sources/kelpie-push`, the reference push sender;
+- `relay/`, the `kelpie-push` Cloudflare Worker that hands each phone a send token.
 
 Out of scope: the Mac side of the connection (Herdr and herdr-core; the Mac app this client pairs
 with has [its own policy](https://github.com/kfiducia/herdr-app/blob/main/SECURITY.md)), Apple's push

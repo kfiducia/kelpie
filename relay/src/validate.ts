@@ -141,7 +141,7 @@ const CT_BYTES = 1568; // ML-KEM-1024 ciphertext
 const BOX_MAX = 3000;
 const PAYLOAD_MAX = 4096; // APNs limit for alerts and Live Activity updates
 /** Visible text the relay always uses; the notification service extension replaces it. */
-export const ALERT_TEXT = { title: "Herdr", body: "An agent needs you" } as const;
+export const ALERT_TEXT = { title: "Kelpie", body: "An agent needs you" } as const;
 
 export interface Push {
   kind: "alert" | "activity";

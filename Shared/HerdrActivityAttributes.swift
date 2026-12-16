@@ -7,5 +7,5 @@ import HerdrKit
 struct HerdrActivityAttributes: ActivityAttributes {
     /// `{"needsYou", "working", "done", "top", "updatedMs"}`: see GlanceState.
     typealias ContentState = GlanceState
-    var name: String = "Herdr"
+    var name: String = "Kelpie"
 }

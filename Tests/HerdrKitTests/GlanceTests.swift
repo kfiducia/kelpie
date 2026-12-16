@@ -176,7 +176,7 @@ import Testing
     }
 
     @Test func deviceRecordCarriesActivityTokensOnlyWhenSet() throws {
-        let plain = DeviceRecord(token: "ab", environment: "sandbox", notifyKey: "k", topic: "com.kfiducia.herdr", name: "p", updatedMs: 1)
+        let plain = DeviceRecord(token: "ab", environment: "sandbox", notifyKey: "k", topic: "com.kfiducia.kelpie", name: "p", updatedMs: 1)
         let plainJSON = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(plain)) as? [String: Any])
         #expect(plainJSON["activity_token"] == nil && plainJSON["activity_start_token"] == nil)
 
@@ -190,7 +190,7 @@ import Testing
         #expect(try JSONDecoder().decode(DeviceRecord.self, from: data) == full)
 
         // A record an older phone wrote still reads.
-        let old = #"{"token":"ab","environment":"sandbox","notify_key":"k","topic":"com.kfiducia.herdr","name":"p","updated_ms":1}"#
+        let old = #"{"token":"ab","environment":"sandbox","notify_key":"k","topic":"com.kfiducia.kelpie","name":"p","updated_ms":1}"#
         #expect(try JSONDecoder().decode(DeviceRecord.self, from: Data(old.utf8)) == plain)
     }
 }
