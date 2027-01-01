@@ -16,6 +16,13 @@ const HOSTS: Record<Environment, string> = {
 /** Same as the ApnsToken object's refresh: well inside Apple's 60 minutes. */
 const TOKEN_TTL_MS = 40 * 60 * 1000;
 
+/**
+ * How long one APNs request may take before it's abandoned (answered as unreachable, status 0).
+ * A hung connection would otherwise hold a sender's request, and for the summed activity the
+ * Device's send state, open until the runtime gives up.
+ */
+export const APNS_TIMEOUT_MS = 10_000;
+
 export interface ApnsKey {
   keyId: string;
   teamId: string;
@@ -99,6 +106,11 @@ export interface ApnsResult {
   /** HTTP status from APNs, or 0 when APNs couldn't be reached. */
   status: number;
   reason?: string;
+  /**
+   * On a 410: when APNs found the token no longer valid for the topic (epoch ms, APNs's
+   * `timestamp`). A token registered after this is newer than APNs's verdict (see Device.markDead).
+   */
+  timestamp?: number;
 }
 
 export async function sendToApns(req: ApnsRequest, jwt: string): Promise<ApnsResult> {
@@ -115,6 +127,7 @@ export async function sendToApns(req: ApnsRequest, jwt: string): Promise<ApnsRes
         "content-type": "application/json",
       },
       body: req.payload,
+      signal: AbortSignal.timeout(APNS_TIMEOUT_MS),
     });
   } catch {
     return { status: 0, reason: "Unreachable" };
@@ -125,14 +138,18 @@ export async function sendToApns(req: ApnsRequest, jwt: string): Promise<ApnsRes
   }
   // APNs error bodies are tiny JSON ({"reason": "..."}); cap what we keep anyway.
   let reason: string | undefined;
+  let timestamp: number | undefined;
   try {
     const text = (await res.text()).slice(0, 512);
     const parsed: unknown = JSON.parse(text);
-    if (parsed && typeof parsed === "object" && "reason" in parsed && typeof parsed.reason === "string") {
-      reason = parsed.reason.slice(0, 64);
+    if (parsed && typeof parsed === "object") {
+      if ("reason" in parsed && typeof parsed.reason === "string") reason = parsed.reason.slice(0, 64);
+      if ("timestamp" in parsed && typeof parsed.timestamp === "number" && Number.isSafeInteger(parsed.timestamp) && parsed.timestamp > 0) {
+        timestamp = parsed.timestamp;
+      }
     }
   } catch {
     // No usable reason; the status still says what happened.
   }
-  return { status: res.status, reason };
+  return timestamp === undefined ? { status: res.status, reason } : { status: res.status, reason, timestamp };
 }

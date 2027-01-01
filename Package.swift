@@ -8,6 +8,7 @@ let package = Package(
     products: [
         .library(name: "HerdrKit", targets: ["HerdrKit"]),
         .executable(name: "kelpie-push", targets: ["kelpie-push"]),
+        .executable(name: "kelpie-pair", targets: ["kelpie-pair"]),
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-nio.git", from: "2.80.0"),
@@ -30,10 +31,27 @@ let package = Package(
         ),
         // The reference push sender and test tool (macOS): see its header.
         .executableTarget(name: "kelpie-push", dependencies: ["HerdrKit"]),
+        // The machine side of QR pairing (macOS): the logic, so tests can drive it without a TTY.
+        // NIOSSH for the self-test's throwaway keys (the transport itself is HerdrKit's).
+        .target(
+            name: "KelpiePairCore",
+            dependencies: ["HerdrKit", .product(name: "NIOSSH", package: "swift-nio-ssh")]
+        ),
+        // A thin main over KelpiePairCore: `kelpie-pair accept --id <id>` (the bootstrap key's
+        // forced command) and the helper itself. JSON.md is the `--json` contract the desktop
+        // app implements.
+        .executableTarget(name: "kelpie-pair", dependencies: ["KelpiePairCore"], exclude: ["JSON.md"]),
         .testTarget(
             name: "HerdrKitTests",
             dependencies: ["HerdrKit"],
             resources: [.copy("Fixtures")]
+        ),
+        .testTarget(
+            name: "KelpiePairCoreTests",
+            dependencies: [
+                "KelpiePairCore", "HerdrKit",
+                .product(name: "NIOSSH", package: "swift-nio-ssh"),
+            ]
         ),
     ]
 )

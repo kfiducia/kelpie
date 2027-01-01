@@ -107,6 +107,35 @@ struct AnswerCap: View {
     }
 }
 
+/// A permission prompt's own words off the screen, scrolling when long.
+struct PromptDetail: View {
+    let text: String
+
+    var body: some View {
+        ScrollView {
+            Text(text)
+                .font(TerminalFont.font(size: 12))
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxHeight: 100)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// What became of an answer, where its buttons were.
+struct AnswerStateLabel: View {
+    let state: AnswerState
+
+    var body: some View {
+        Label(state.label, systemImage: state == .checking ? "clock" : "exclamationmark.triangle")
+            .font(.caption)
+            .foregroundStyle(state == .checking ? Color.secondary : Color.orange)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
 /// A question's options as buttons, the way the desk's board shows them: side by side when
 /// they fit, else one per line. The Recommended one is filled.
 struct MenuButtons: View {

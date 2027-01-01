@@ -13,9 +13,9 @@ struct AgentScreen: View {
     /// Why the terminal shows when the chat was asked for.
     @State private var note: String?
 
-    init(row: Row) {
+    init(row: Row, defaults: UserDefaults) {
         self.row = row
-        let wantsChat = UserDefaults.standard.string(forKey: "terminal.openAs") == "chat"
+        let wantsChat = defaults.string(forKey: "terminal.openAs") == "chat"
         let claude = row.item.terminal.status?.app == Transcript.claudeApp
         _chat = State(initialValue: wantsChat && claude)
         _note = State(initialValue: wantsChat && !claude ? "Chat is for Claude Code agents: showing the terminal." : nil)
@@ -47,6 +47,10 @@ struct AgentScreen: View {
                         }
                     }
             }
+        }
+        // The title with the program's tile; `navigationTitle` (each screen's) stays for the back menu.
+        .toolbar {
+            ToolbarItem(placement: .principal) { ProgramTitle(terminal: live.item.terminal) }
         }
         .overlay(alignment: .bottom) {
             if let note {
@@ -176,6 +180,12 @@ struct ChatScreen: View {
         }
         // A turn that ends while this is on screen has been seen too (`herdr.seen`, once a turn).
         .onChange(of: live.item.terminal.turn) { if scenePhase == .active { model.opened(row) } }
+        // Back from a lock or the background: the feed's read loop paused with the app, so
+        // wake it now instead of waiting out the tick (and show "Reconnecting…" meanwhile).
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            feed.wake()
+        }
         .task {
             await feed.follow(row, model: model) { why in fallBack(why) }
         }
@@ -269,6 +279,15 @@ final class ChatFeed {
     /// nothing is sent from the reply field. Cleared if it starts again.
     private(set) var gone = false
     @ObservationIgnored private var cursor = Transcript.Cursor(budget: ChatFeed.budget)
+    /// The loop's current sleep, so coming back from a lock can read at once instead of
+    /// waiting out up to 5 seconds of idle tick.
+    @ObservationIgnored private var sleeping: Task<Void, Never>?
+
+    /// The app came back to the front: end the current sleep, so the next read starts now.
+    func wake() {
+        sleeping?.cancel()
+        sleeping = nil
+    }
 
     /// The first read: the end of the file. Later reads take what's new, at most this much each.
     static let firstBudget = 1_000_000
@@ -318,7 +337,9 @@ final class ChatFeed {
             let attention = model.rows.first { $0.same(row) }?.item.attention
             let working = attention == .working || attention == .needsYou
             let wait: Duration = behind ? .milliseconds(200) : working ? .seconds(2) : .seconds(5)
-            do { try await Task.sleep(for: wait) } catch { return }
+            sleeping = Task { try? await Task.sleep(for: wait) }
+            await sleeping?.value
+            sleeping = nil
         }
     }
 

@@ -60,12 +60,18 @@ public final class SSHTransport: LineTransport, ByteTransport, @unchecked Sendab
 
     /// Connects and starts the command.
     ///
-    /// - Parameter seenHostKey: called with the server's host key (OpenSSH
-    ///   format) when `address.hostKey` is nil, so the caller can pin it.
+    /// - Parameters:
+    ///   - connectTimeout: how long the TCP connection may take.
+    ///   - seenHostKey: called with the server's host key (OpenSSH format) when
+    ///     `address.hostKey` is nil, so the caller can pin it.
+    ///   - reachedServer: called once the TCP connection is up, before the SSH handshake: a
+    ///     failure before it means the address didn't answer at all (pairing then tries the next).
     public static func connect(
         to address: MachineAddress,
         keys: [NIOSSHPrivateKey],
-        seenHostKey: @escaping @Sendable (String) -> Void = { _ in }
+        connectTimeout: TimeAmount = .seconds(10),
+        seenHostKey: @escaping @Sendable (String) -> Void = { _ in },
+        reachedServer: @escaping @Sendable () -> Void = {}
     ) async throws -> SSHTransport {
         let group = NIOTSEventLoopGroup.singleton
         let (chunks, sink) = AsyncThrowingStream<Data, Error>.makeStream()
@@ -88,11 +94,12 @@ public final class SSHTransport: LineTransport, ByteTransport, @unchecked Sendab
                     try channel.pipeline.syncOperations.addHandler(firstError)
                 }
             }
-            .connectTimeout(.seconds(10))
+            .connectTimeout(connectTimeout)
             // Typing over cellular: send each keystroke now (no Nagle), and notice a dead link.
             .tcpOptions(SSHTransport.tcpOptions())
             .connect(host: address.host, port: address.port)
             .get()
+        reachedServer()
         // A refused key leaves the server waiting for another offer; hang up instead.
         userAuth.onReject = { connection.close(promise: nil) }
 

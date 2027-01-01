@@ -28,6 +28,8 @@
   },
 
   // Set with `wrangler secret put` (see README). Never in git.
+  // Two optional secrets are deliberately NOT listed (RUNBOOK.md): RELAY_PAUSED (the kill switch)
+  // and ADMIN_TOKEN (turns on POST /v1/admin/revoke while set).
   "secrets": {
     "required": [
       "APNS_KEY_SANDBOX_P8",

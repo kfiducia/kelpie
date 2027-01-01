@@ -31,8 +31,9 @@ its SHA-256.
 
 **What it logs.** The stored logs (Workers Logs) contain only the relay's own one-line JSON
 events: an event name (`registered`, `push`, `rotated`, `revoked`, `register_rejected`,
-`update_rejected`, `misconfigured`, `internal_error`), and for pushes the kind, environment,
-APNs status and APNs reason; registrations add the environment; rejections, configuration
+`update_rejected`, `misconfigured`, `internal_error`, `activity_report`, `activity_sum`,
+`activity_sum_failed`, `apns_gone_ignored`, `admin_revoked`, `admin_rejected`), and for pushes the kind, environment,
+APNs status and APNs reason; `activity_sum` adds the three counts sent, the priority and `src`; registrations add the environment; rejections, configuration
 problems and unexpected errors add an error message (the error's name and text, never request
 data). No tokens, send tokens, payloads, keys, device names or IPs. Cloudflare's per-request "invocation logs",
 which would store request headers and the client IP, are switched off in `wrangler.jsonc`
@@ -43,7 +44,9 @@ and shows Cloudflare's request metadata as well.
 30 per minute and 300 per hour; Live Activity: 1 per 10 seconds and 400 per hour). It can't
 choose what the phone shows: the relay builds the visible alert itself ("Kelpie" / "An agent
 needs you"), so the worst case is a phone buzzing with notifications that don't decrypt, plus
-Live Activity counts that are wrong until the next real update. It can't read anything, can't
+Live Activity counts that are wrong until the next real update (with a Mac's own token, only
+that Mac's share of the summed counts, each capped at 1000, until it reports again, drops out 10
+minutes later, or the phone revokes that token, which removes its counts at once). It can't read anything, can't
 reach other phones, and can't change the phone's registration (that needs the phone's App
 Attest key, which never leaves the Secure Enclave). The phone ends it by rotating or revoking.
 
@@ -85,7 +88,7 @@ controls the Cloudflare account controls the relay, including its `.p8` keys.
 
 | Object | One per | Holds |
 |---|---|---|
-| `Device` | phone (device id) | public key, assertion counter, APNs + activity tokens and their dead flags, environment, name, SHA-256 of the send token, the per-token rate limit log |
+| `Device` | phone (device id) | public key, assertion counter, APNs + activity tokens (with when the phone last sent each, for the dead-token rule) and their dead flags, environment, name, SHA-256 of the send token, the per-token rate limit log; for the summed Live Activity, each Mac's latest counts by labelled token (at most one row per label; the original token can't report), the counts Macs report for other machines by owner id (at most 64) and what was last sent, with its alarm for the next send or a Mac dropping out |
 | `Pointer` | lookup key: `tok:<sha256(send token)>`, `key:<App Attest key id>` | the device id it points to, and when |
 | `Challenge` | *consumed* challenge | a "used" marker, deleted by an alarm a minute after the challenge expires |
 | `IpLimiter` | client IP (IPv6: /64) | the per-IP rate limit log (deletes itself when idle) |
@@ -111,7 +114,10 @@ registration of that key, so a crash never leaves a key that can't re-register.
 
 **Expiry.** Each `Device` has an alarm: it deletes the device and its pointers 60 days after the
 last registration or signed update, or 14 days after APNs called its token dead. Pushes don't
-count, so the app needs to send a signed update at least every 60 days.
+count, so the app needs to send a signed update at least every 60 days. Each per-Mac (labelled)
+send token also expires on its own, 90 days after the phone last renewed it (`renew_tokens`,
+sent when the phone reaches that Mac); the same alarm, set to whichever comes first, deletes it
+and releases its pointer. A Mac's pushes never renew it. See CONTRACT.md "Labelled token expiry".
 
 **Rate limits** are kept on the `Device`, so "per send token" is in practice "per phone":
 rotating the token doesn't reset them.
@@ -152,7 +158,7 @@ with real signatures; assertions (signature, counter, replay); challenges (signa
 single use under concurrency, marker cleanup); registration, update, rotation, revocation,
 and crashes between their steps; concurrent updates; device expiry; the shared provider token;
 alert and Live Activity payloads; every rate limit; APNs answers (410 and BadDeviceToken →
-gone) with APNs mocked.
+gone, and the dead-token timestamp rule) with APNs mocked; the kill switch; the operator's revoke.
 
 **Not tested here:** a real iPhone's attestation against the deployed relay, real APNs delivery,
 and the Workers runtime talking HTTP/2 to APNs. Do those once after the first deploy.
@@ -213,12 +219,8 @@ Account Settings Read) in place of `wrangler login`.
 get its own certificate, which is published forever in Certificate Transparency logs. The
 `workers.dev` hostname uses Cloudflare's certificate.
 
-**Rotating an APNs key.** Create the new key in the Apple Developer portal, then set both its
-secrets (`APNS_KEY_<ENV>_P8` and `APNS_KEY_<ENV>_ID`) with `wrangler secret put`; each secret
-change deploys a new version, and the relay signs with the new key from then on (the shared
-token is keyed by a fingerprint of the key, so the old token is not reused). Revoke the old key
-in the portal only after that. If APNs still rejects a token as expired or invalid, the relay
-re-signs (at most once per 20 minutes per environment).
+**Operating it** (health, the kill switch, revoking one phone, rotating the APNs key and the
+other secrets): see `RUNBOOK.md`, kept in the development repository and not published.
 
 After deploying, check with a real phone: register (sandbox build), push an alert and a Live
 Activity update from a Mac, rotate, revoke. `npx wrangler tail` shows the logs live.

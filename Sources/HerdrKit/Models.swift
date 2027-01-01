@@ -25,6 +25,31 @@ public struct AgentStatus: Codable, Equatable, Sendable {
     public var isWorking: Bool { state == "working" }
 }
 
+/// What runs in a terminal right now (herdr-core's `foreground`: the foreground process
+/// group's leader), as the core reads it about twice a second.
+public struct Foreground: Codable, Equatable, Sendable {
+    public var pid: Int?
+    /// Its name as the OS has it (`node`, `vim`, `claude`).
+    public var name: String
+    public var argv: [String]
+    public var cwd: String?
+
+    public init(pid: Int? = nil, name: String, argv: [String] = [], cwd: String? = nil) {
+        self.pid = pid
+        self.name = name
+        self.argv = argv
+        self.cwd = cwd
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        pid = try? c.decodeIfPresent(Int.self, forKey: .pid)
+        name = try c.decodeIfPresent(String.self, forKey: .name) ?? ""
+        argv = try c.decodeIfPresent([String].self, forKey: .argv) ?? []
+        cwd = try c.decodeIfPresent(String.self, forKey: .cwd)
+    }
+}
+
 /// The parts of a herdr-core terminal the phone needs. Unknown fields are ignored.
 public struct Terminal: Codable, Equatable, Sendable, Identifiable {
     /// `t7` here, `machine/t7` on a machine the core reaches.
@@ -47,6 +72,10 @@ public struct Terminal: Codable, Equatable, Sendable, Identifiable {
     public var parent: String?
     public var cols: Int
     public var rows: Int
+    /// The command it started with.
+    public var argv: [String]
+    /// What runs in it now; nil once it has finished (or from a core that doesn't say).
+    public var foreground: Foreground?
 
     public var id: String { address }
 
@@ -74,13 +103,16 @@ public struct Terminal: Codable, Equatable, Sendable, Identifiable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case address, name, title, cwd, state, status, turn, records, labels, parent, cols, rows
+        case address, name, title, cwd, state, status, turn, records, labels, parent, cols, rows, argv, foreground
         case statusMs = "status_ms"
     }
 
     public init(address: String, name: String? = nil, cwd: String = "/", state: String = "live",
                 status: AgentStatus? = nil, turn: UInt64 = 0, statusMs: UInt64? = nil, records: [String: AgentStatus] = [:],
-                labels: [String: String] = [:], parent: String? = nil, cols: Int = 80, rows: Int = 24) {
+                labels: [String: String] = [:], parent: String? = nil, cols: Int = 80, rows: Int = 24,
+                argv: [String] = [], foreground: Foreground? = nil) {
+        self.argv = argv
+        self.foreground = foreground
         self.address = address
         self.name = name
         self.cwd = cwd
@@ -110,6 +142,9 @@ public struct Terminal: Codable, Equatable, Sendable, Identifiable {
         parent = try c.decodeIfPresent(String.self, forKey: .parent)
         cols = try c.decodeIfPresent(Int.self, forKey: .cols) ?? 80
         rows = try c.decodeIfPresent(Int.self, forKey: .rows) ?? 24
+        // Only for the program's tile: one the phone can't read never drops the terminal.
+        argv = (try? c.decodeIfPresent([String].self, forKey: .argv)) ?? []
+        foreground = try? c.decodeIfPresent(Foreground.self, forKey: .foreground)
     }
 }
 

@@ -12,7 +12,8 @@ struct TerminalScreen: View {
     @Environment(\.scenePhase) private var scenePhase
     let row: Row
     @AppStorage("terminalFontSize") private var fontSize: Double = 14
-    /// Off by default: a terminal usually wants exactly what was typed.
+    /// For agents only (`TerminalTyping.traits`). Off by default: a terminal usually wants
+    /// exactly what was typed.
     @AppStorage("terminalAutocorrect") private var autocorrect = false
     /// Show the Mac's grid (pan and pinch) instead of shrinking its pane to the phone.
     /// Off by default: the terminal fits the phone's width; turn it on in ⋯ to keep the desk's.
@@ -34,6 +35,9 @@ struct TerminalScreen: View {
     @State private var presenceToken = UUID()
     /// Waiting for the machine to connect before the first attach; cancelled when the screen goes.
     @State private var waiting: Task<Void, Never>?
+    /// The machine connection a session here lost, until a newer one attaches: later refreshes
+    /// wait past it too, never back onto the model's copy of the dead one.
+    @State private var deadEpoch: Int?
 
     var body: some View {
         // Pushed onto the list's navigation stack: the system back button and the edge swipe
@@ -92,7 +96,8 @@ struct TerminalScreen: View {
                         Button("Clear the line", systemImage: "delete.left") { session?.clearLine() }
                         // Not for passwords: with it on, the keyboard reads and suggests what's typed.
                         Toggle(isOn: $autocorrect) {
-                            Label("Autocorrect (not for passwords)", systemImage: "textformat.abc.dottedunderline")
+                            Label("Autocorrect for agents (not for passwords)", systemImage: "textformat.abc.dottedunderline")
+                            Text("Always off in a shell. Can clash with Tab completion")
                         }
                         // Off: while the phone shows it, the Mac's pane shrinks to the phone's size.
                         Toggle(isOn: $keepDeskSize) {
@@ -112,8 +117,14 @@ struct TerminalScreen: View {
                 }
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardShown = true }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardShown = false }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+            Diagnostics.burst("keyboard", "terminal screen: keyboard shows")
+            keyboardShown = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            Diagnostics.burst("keyboard", "terminal screen: keyboard hides")
+            keyboardShown = false
+        }
         .photosPicker(isPresented: $pickingPhoto, selection: $photo, matching: .images)
         // Closed: nothing left to show, back to the list.
         .closeSessionDialog($closing) { if onScreen { dismiss() } }
@@ -127,11 +138,13 @@ struct TerminalScreen: View {
             }
         }
         .onAppear {
+            Diagnostics.note("terminal screen: shown (\(row.machine))")
             onScreen = true
             open()
             model.viewing(row, open: true, screen: presenceToken)
         }
         .onDisappear {
+            Diagnostics.note("terminal screen: gone (\(row.machine))")
             onScreen = false
             model.viewing(row, open: false, screen: presenceToken)
             waiting?.cancel()
@@ -142,6 +155,8 @@ struct TerminalScreen: View {
         .onChange(of: fontSize) { _, size in if session?.keepsDeskSize == false { session?.fontSize = CGFloat(size) } }
         .onChange(of: keepDeskSize) { _, _ in reopen() }
         .onChange(of: autocorrect) { _, on in session?.autocorrect = on }
+        // An agent starting or exiting here switches the keyboard while it's up.
+        .onChange(of: liveTerminal) { _, terminal in session?.terminal = terminal }
         // The list's alert is under this pushed screen: show answer errors (from the banner) here.
         .alert("Kelpie", isPresented: Binding(get: { model.lastError != nil }, set: { if !$0 { model.lastError = nil } }),
                presenting: model.lastError) { _ in
@@ -153,20 +168,34 @@ struct TerminalScreen: View {
         }
         // A turn that ends while this is on screen has been seen too (`herdr.seen`, once a turn).
         .onChange(of: model.current(row).item.terminal.turn) { if session != nil, scenePhase == .active { model.opened(row) } }
+        // Back from a lock or the background: refresh the session (see `refresh`).
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active, onScreen else { return }
+            refresh()
+        }
     }
 
-    private func open() {
+    /// This terminal as its machine has it now (`TerminalTyping.terminal`).
+    private var liveTerminal: HerdrKit.Terminal? {
+        let address = row.item.terminal.address
+        return TerminalTyping.terminal(address, on: model.boards[row.machine],
+                                       offline: model.offlineSince(host: row.machine, address: address) != nil)
+    }
+
+    /// Attaches to the machine's connection. `newerThan`: one that replaced that connection,
+    /// waited for even while the model still holds the old one (it may not know yet it died).
+    private func open(newerThan dead: Int? = nil) {
         guard session == nil, waiting == nil else { return }
         model.markSeen(row)
         let host = row.machine
-        if let client = model.client(for: host) {
+        if dead == nil, let client = model.client(for: host) {
             start(client, epoch: model.epoch(for: host))
             return
         }
         // Opened during a reconnect: wait for the machine instead of giving up.
         status = "Reconnecting…"
         waiting = Task {
-            let found = await model.awaitClient(for: host, newerThan: -1)
+            let found = await model.awaitClient(for: host, newerThan: dead ?? -1)
             // The screen closed meanwhile (onDisappear cancelled this): start nothing.
             guard !Task.isCancelled else { return }
             waiting = nil
@@ -175,8 +204,34 @@ struct TerminalScreen: View {
                     : "Not connected to this machine. Go back and pull down to reconnect."
                 return
             }
-            if session == nil { start(client, epoch: epoch) }
+            if session == nil {
+                deadEpoch = nil
+                start(client, epoch: epoch)
+            }
         }
+    }
+
+    /// The screen came back from a lock (or a background visit): a session whose machine's
+    /// stream died while iOS suspended the app used to sit at "Couldn't reconnect" until the
+    /// person backed out and opened it again. Attach again in place, like a mid-session drop
+    /// does; nothing changes when the session is still live, or its program ended.
+    private func refresh() {
+        guard let session else {
+            if status != nil, waiting == nil, scenePhase == .active { open(newerThan: deadEpoch) }
+            return
+        }
+        guard session.needsReattach else {
+            Diagnostics.note("terminal screen: back in front, session still attached")
+            return
+        }
+        Diagnostics.note("terminal screen: back in front, attaching again past connection \(session.epoch)")
+        // Its connection is the one that died: wait for the machine's next, not the model's
+        // copy of the dead one, or the attach fails at once and nothing tries again.
+        deadEpoch = session.epoch
+        session.close()
+        self.session = nil
+        status = nil
+        open(newerThan: deadEpoch)
     }
 
     /// The size mode flipped: let go (a phone-sized session puts the desk's size back) and attach again.
@@ -220,7 +275,9 @@ struct TerminalScreen: View {
         // On screen now: not unread any more (once connected, so a reconnect doesn't lose it).
         model.opened(row)
         s.autocorrect = autocorrect
+        s.terminal = liveTerminal
         if keepDeskSize, !desk { s.noticeWhenLive = "This Mac's herdr can't keep its size: its pane takes the phone's size while you're connected." }
+        Diagnostics.note("terminal screen: new session on connection \(epoch)\(desk ? ", desk size" : "")")
         session = s
     }
 
@@ -321,19 +378,20 @@ private struct TerminalHost: UIViewRepresentable {
 /// Keys for answering prompts without the keyboard: move through the choices, Enter to pick.
 /// One row of equal-height key caps, like the keyboard's own bar; Enter is wider and tinted.
 ///
-/// It never runs off the screen: the full row needs about 311 pt (plus 16 of margin), so on a
-/// 375 pt iPhone it fits as is. Narrower (a 320 pt screen, or larger accessibility margins), Enter
-/// drops its word and keeps the ↩ icon (273 pt); narrower still, every key shares what's left.
+/// It never runs off the screen. With four arrow keys the full row (Enter with its word, 40 pt
+/// keys) only fits an iPad; a phone gets the compact row (Enter keeps just its ↩ icon, 32 pt
+/// keys), and a 375 pt iPhone the tight one (28 pt keys). Narrower still (a 320 pt screen, or
+/// larger accessibility margins) the four arrows fold into the one drag pad and every key shares
+/// what's left.
 private struct QuickKeyBar: View {
     let session: TerminalSession
     let showKeyboard: () -> Void
-
-    private enum Fit { case full, compact, squeezed }
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
             keys(.full)
             keys(.compact)
+            keys(.tight)
             keys(.squeezed)
         }
         .font(.system(size: 13, weight: .semibold))
@@ -343,14 +401,13 @@ private struct QuickKeyBar: View {
         .background(.bar)
     }
 
-    private func keys(_ fit: Fit) -> some View {
-        // Squeezed: no minimum width, so the caps (and the arrow pad) shrink to share the row.
-        let minWidth: CGFloat? = fit == .squeezed ? nil : 40
-        return HStack(spacing: fit == .squeezed ? 3 : 5) {
+    private func keys(_ fit: KeyRowFit) -> some View {
+        let minWidth = fit.minWidth
+        return HStack(spacing: fit.spacing) {
             KeyCap(id: "key-esc", label: "Escape", minWidth: minWidth, action: { session.press(.escape) }) {
                 Text("esc").font(.system(size: 13, weight: .medium, design: .monospaced))
             }
-            ArrowPad(squeezed: fit == .squeezed, press: { session.press($0) })
+            ArrowKeys(idPrefix: "key", fit: fit, press: { session.press($0) })
             KeyCap(id: "key-enter", label: "Enter", prominent: true, minWidth: minWidth, action: { session.press(.enter) }) {
                 HStack(spacing: 4) {
                     Image(systemName: "return")
@@ -358,7 +415,7 @@ private struct QuickKeyBar: View {
                         Text("enter").font(.system(size: 13, weight: .semibold, design: .monospaced))
                     }
                 }
-                .padding(.horizontal, fit == .squeezed ? 0 : 8)
+                .padding(.horizontal, fit == .full || fit == .compact ? 8 : 0)
             }
             // Shift+Enter: a new line without sending what's typed so far.
             NewLineKeyCap(id: "key-newline", minWidth: minWidth) { session.press(.newline) }
@@ -388,16 +445,7 @@ struct KeyCap<Content: View>: View {
 
     var body: some View {
         Button(action: action) {
-            content()
-                .frame(minWidth: minWidth ?? 0, maxWidth: minWidth == nil ? 40 : nil)
-                .frame(height: 30)
-                .clipped()
-                .foregroundStyle(prominent ? Color.white : Color.primary)
-                .background(
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(prominent ? Color.accentColor : Color(.tertiarySystemFill))
-                )
-                .contentShape(Rectangle())
+            content().modifier(KeyFace(minWidth: minWidth, prominent: prominent))
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(id)
@@ -405,9 +453,91 @@ struct KeyCap<Content: View>: View {
     }
 }
 
+/// How every key looks: 30 pt tall, rounded, flat. `minWidth` nil lets it shrink (clipping its
+/// content) up to 40 pt; `highlighted` is a key being held down.
+struct KeyFace: ViewModifier {
+    var minWidth: CGFloat?
+    var prominent = false
+    var highlighted = false
+
+    func body(content: Content) -> some View {
+        content
+            .frame(minWidth: minWidth ?? 0, maxWidth: minWidth == nil ? 40 : nil)
+            .frame(height: 30)
+            .clipped()
+            .foregroundStyle(prominent ? Color.white : Color.primary)
+            .background(
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(prominent ? Color.accentColor
+                          : highlighted ? Color.accentColor.opacity(0.35) : Color(.tertiarySystemFill))
+            )
+            .contentShape(Rectangle())
+    }
+}
+
+/// How tightly a row of keys is packed, widest first; a bar offers them to `ViewThatFits` in
+/// this order. Only the last folds the four arrow keys into the one `ArrowPad`.
+enum KeyRowFit {
+    /// 40 pt keys; Enter also says "enter".
+    case full
+    /// 32 pt keys; Enter is just ↩.
+    case compact
+    /// 28 pt keys: the smallest four separate arrows get before folding into the pad.
+    case tight
+    /// No minimum: every key shrinks to share the row, and the arrows are one drag pad.
+    case squeezed
+
+    var minWidth: CGFloat? {
+        switch self {
+        case .full: 40
+        case .compact: 32
+        case .tight: 28
+        case .squeezed: nil
+        }
+    }
+
+    var spacing: CGFloat {
+        switch self {
+        case .full: 5
+        case .compact: 4
+        case .tight, .squeezed: 3
+        }
+    }
+}
+
+/// The arrows: four keys ← ↑ ↓ → that send one arrow per tap and repeat while held, or, in a
+/// squeezed row, the one drag pad (`ArrowPad`), which needs a quarter of the room.
+struct ArrowKeys: View {
+    /// "key" gives key-left, key-up, key-down, key-right (and key-arrows for the pad).
+    let idPrefix: String
+    let fit: KeyRowFit
+    let press: (TerminalSession.QuickKey) -> Void
+
+    var body: some View {
+        if fit == .squeezed {
+            ArrowPad(idPrefix: idPrefix, squeezed: true, press: press)
+        } else {
+            HStack(spacing: fit.spacing) {
+                RepeatingKeyCap(id: "\(idPrefix)-left", label: "Left arrow", symbol: "arrow.left",
+                                minWidth: fit.minWidth) { press(.left) }
+                RepeatingKeyCap(id: "\(idPrefix)-up", label: "Up arrow", symbol: "arrow.up",
+                                minWidth: fit.minWidth) { press(.up) }
+                RepeatingKeyCap(id: "\(idPrefix)-down", label: "Down arrow", symbol: "arrow.down",
+                                minWidth: fit.minWidth) { press(.down) }
+                RepeatingKeyCap(id: "\(idPrefix)-right", label: "Right arrow", symbol: "arrow.right",
+                                minWidth: fit.minWidth) { press(.right) }
+            }
+        }
+    }
+}
+
 /// One key for all four arrows: press and drag toward a direction to send that arrow;
-/// keep dragging to send more (one per step). Lifting ends it.
+/// keep dragging to send more (one per step). Lifting ends it. Only for a row too narrow for
+/// the four arrow keys (`ArrowKeys`): an earlier bar had just ↑ and ↓ keys, and this pad was
+/// how ← and → fit in.
 struct ArrowPad: View {
+    /// Accessibility identifier is "<prefix>-arrows".
+    var idPrefix = "key"
     /// In a squeezed row the pad shrinks with the other keys (up to its usual 48 pt).
     var squeezed = false
     let press: (TerminalSession.QuickKey) -> Void
@@ -438,7 +568,7 @@ struct ArrowPad: View {
             )
             .accessibilityElement()
             .accessibilityLabel("Arrows: drag to move")
-            .accessibilityIdentifier("key-arrows")
+            .accessibilityIdentifier("\(idPrefix)-arrows")
             .accessibilityAdjustableAction { direction in
                 press(direction == .increment ? .up : .down)
             }

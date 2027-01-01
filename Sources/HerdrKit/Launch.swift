@@ -35,6 +35,9 @@ public enum Launch {
     public enum Program: Equatable, Sendable {
         case claude, codex, shell
         case command(String)
+        /// A program and its arguments, word by word (a program table entry's `run`): quoted
+        /// for sh where a word needs it, and each word quoted for PowerShell on Windows.
+        case run([String])
 
         /// The command, run as the desktop runs agents (herdr-app `unix_agent_argv`): in the
         /// person's shell as a login, interactive shell (so .zprofile and .zshrc both set PATH),
@@ -45,8 +48,22 @@ public enum Launch {
             case .codex: "codex"
             case .shell: nil
             case .command(let c): c
+            case .run(let words): Launch.shellWords(words)
             }
         }
+    }
+
+    /// Words as one sh command: plain ones as they are, any other quoted. The program (the
+    /// first word) is never plain with a leading `-` (an option to whatever reads it) and no word
+    /// is with a leading `=` (zsh expands `=cmd` to a path).
+    public static func shellWords(_ words: [String]) -> String {
+        words.enumerated().map { i, w in isPlain(w, first: i == 0) ? w : shellQuote(w) }.joined(separator: " ")
+    }
+
+    /// Letters, digits and `-_./=:@+,` only, without a leading `=` (or `-` for the program).
+    public static func isPlain(_ w: String, first: Bool) -> Bool {
+        !w.isEmpty && !w.hasPrefix("=") && !(first && w.hasPrefix("-"))
+            && w.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || "-_./=:@+,".contains($0)) }
     }
 
     /// The `sh -c` line that starts `program`, first moving to `folder` when it's home-relative
@@ -91,6 +108,12 @@ public enum Launch {
             ? .windows : .unix
     }
 
+    /// A drive-letter path (`C:\Users\k`), which only a Windows machine has.
+    public static func isWindowsPath(_ path: String) -> Bool {
+        let start = Array(path.trimmingCharacters(in: .whitespaces).prefix(3))
+        return start.count == 3 && start[0].isASCII && start[0].isLetter && start[1] == ":" && (start[2] == "\\" || start[2] == "/")
+    }
+
     /// The argv that starts `program` on a Windows machine, the way the desktop starts a remote
     /// agent there (herdr-app `powershell_argv`): Windows PowerShell, which every Windows has,
     /// running the program and then staying (`-NoExit`), so the tab stays when it exits.
@@ -109,6 +132,8 @@ public enum Launch {
         case .shell: break
         // What the person typed is PowerShell already: run it as written.
         case .command(let c): steps.append(c)
+        // herdr-app's `powershell_line`: each word a literal string.
+        case .run(let words): steps.append("& " + words.map(powershellQuote).joined(separator: " "))
         // `&` runs a program by name, npm's `.cmd` shims too.
         default: if let c = program.command { steps.append("& " + powershellQuote(c)) }
         }

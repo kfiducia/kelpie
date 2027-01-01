@@ -63,4 +63,14 @@ import Testing
         #expect(Reach.key(address: "t5x", onCore: "studio") == "studio/t5x")
         #expect(Reach.key(address: "studio/t5x", onCore: "sixteen") == "studio/t5x")
     }
+
+    /// Only method-not-found or a refusal means no `machine.list` from this core; anything else
+    /// is asked again.
+    @Test func onlyMethodNotFoundOrDeniedMeansNoMachineList() {
+        #expect(Reach.machineListUnsupported(RPCError.server(code: -32601, message: "method not found")))
+        #expect(Reach.machineListUnsupported(RPCError.server(code: -32000, message: "no", kind: "denied")))
+        #expect(!Reach.machineListUnsupported(RPCError.server(code: -32000, message: "busy", kind: "unavailable")))
+        #expect(!Reach.machineListUnsupported(RPCError.server(code: -32000, message: "oops")))
+        #expect(!Reach.machineListUnsupported(CancellationError()))
+    }
 }

@@ -3,9 +3,10 @@ import SwiftUI
 import UIKit
 
 /// The bar above the keyboard while typing in a terminal, in place of SwiftTerm's own. Only the
-/// keys a phone keyboard lacks: Esc, Ctrl, Tab, the arrows, a new line that doesn't send
-/// (Shift+Enter), and putting the keyboard away. SwiftTerm's bar also had F1–F10, ~ | / -
-/// (already on the keyboard), a mouse-reporting toggle and its own key panel.
+/// keys a phone keyboard lacks or buries: Esc, Ctrl, Tab, / (behind 123 on the keyboard, and where
+/// skills start), the arrows, a new line that doesn't send (Shift+Enter), and putting the keyboard
+/// away. SwiftTerm's bar also had F1–F10, ~ | - (already on the keyboard), a mouse-reporting toggle
+/// and its own key panel.
 @MainActor @Observable
 final class KeyboardBarState {
     /// Weak: the session owns the view, the view this bar, and the bar this state.
@@ -75,17 +76,19 @@ struct KeyboardBar: View {
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            keys(squeezed: false)
-            keys(squeezed: true)
+            keys(.full)
+            keys(.compact)
+            keys(.tight)
+            keys(.squeezed)
         }
         .font(.system(size: 13, weight: .semibold))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         .padding(.horizontal, 8)
     }
 
-    private func keys(squeezed: Bool) -> some View {
-        let minWidth: CGFloat? = squeezed ? nil : 40
-        return HStack(spacing: squeezed ? 3 : 5) {
+    private func keys(_ fit: KeyRowFit) -> some View {
+        let minWidth = fit.minWidth
+        return HStack(spacing: fit.spacing) {
             KeyCap(id: "bar-esc", label: "Escape", minWidth: minWidth, action: { state.press(.escape) }) {
                 Text("esc").font(.system(size: 13, weight: .medium, design: .monospaced))
             }
@@ -96,7 +99,10 @@ struct KeyboardBar: View {
             KeyCap(id: "bar-tab", label: "Tab", minWidth: minWidth, action: { state.press(.tab) }) {
                 Text("tab").font(.system(size: 13, weight: .medium, design: .monospaced))
             }
-            ArrowPad(squeezed: squeezed, press: { state.press($0) })
+            KeyCap(id: "bar-slash", label: "Slash", minWidth: minWidth, action: { state.press(.slash) }) {
+                Text("/").font(.system(size: 15, weight: .medium, design: .monospaced))
+            }
+            ArrowKeys(idPrefix: "bar", fit: fit, press: { state.press($0) })
             NewLineKeyCap(id: "bar-newline", minWidth: minWidth) { state.press(.newline) }
             KeyCap(id: "bar-hide-keyboard", label: "Hide keyboard", minWidth: minWidth, action: state.hideKeyboard) {
                 Image(systemName: "keyboard.chevron.compact.down")

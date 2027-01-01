@@ -3,3 +3,7 @@
 # output as a fresh repo (never a push, fork or visibility change of this one), so this line is what
 # keeps it out.
 docs/threat-models/ export-ignore
+# How the maintainer's own relay is run (admin revoke, key rotation): not published either.
+relay/RUNBOOK.md export-ignore
+# Excerpts of a real phone's log and of the threat model.
+docs/notes/ export-ignore

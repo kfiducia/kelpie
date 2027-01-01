@@ -12,7 +12,7 @@ struct HerdrLiveActivity: Widget {
             LockScreenActivity(state: context.state, stale: context.isStale)
                 .padding()
                 .activityBackgroundTint(nil)
-                .widgetURL(GlanceLink.inbox.url)
+                .widgetURL(GlanceLink.activityURL)
         } dynamicIsland: { context in
             let state = context.state
             return DynamicIsland {
@@ -48,7 +48,7 @@ struct HerdrLiveActivity: Widget {
                     .foregroundStyle(state.needsYou > 0 ? GlanceColor.needsYou : GlanceColor.working)
                     .monospacedDigit()
             }
-            .widgetURL(GlanceLink.inbox.url)
+            .widgetURL(GlanceLink.activityURL)
             .keylineTint(state.needsYou > 0 ? GlanceColor.needsYou : GlanceColor.working)
         }
     }

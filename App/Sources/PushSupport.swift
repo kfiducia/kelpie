@@ -7,7 +7,18 @@ import UserNotifications
 /// notification button is what launched the app.
 @MainActor
 final class AppDelegate: NSObject, UIApplicationDelegate, @preconcurrency UNUserNotificationCenterDelegate {
-    let model = AppModel()
+    /// Built on first use, so a launch for the demo never makes it (no key, relay or push).
+    private var made: AppModel?
+    var model: AppModel {
+        if let made { return made }
+        let model = AppModel()
+        made = model
+        return model
+    }
+    let demo = DemoSession()
+
+    /// The real model if it has been made (the demo's launch never makes it).
+    var existingModel: AppModel? { made }
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         let center = UNUserNotificationCenter.current()
@@ -19,6 +30,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, @preconcurrency UNUser
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         let hex = deviceToken.map { String(format: "%02x", $0) }.joined()
         Diagnostics.note("push: registered with APNs (\(PushEnvironment.current))")
+        // A launch for the demo never registers for push, so this isn't reached; never hand it on.
+        guard !demo.launchedWithSwitch else { return }
         model.pushTokenArrived(hex)
     }
 
@@ -31,6 +44,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, @preconcurrency UNUser
     /// machine not connected right now, still show.
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
         let info = notification.request.content.userInfo
+        // The demo shows no real notification, and never asks the real model (it may be paused).
+        if demo.model != nil { return [] }
         // Truly in use: not behind Notification Center, the app switcher or a call.
         if UIApplication.shared.applicationState == .active, let object = info["herdr"], let data = try? JSONSerialization.data(withJSONObject: object),
            let message = try? JSONDecoder().decode(PushMessage.self, from: data),
@@ -41,6 +56,17 @@ final class AppDelegate: NSObject, UIApplicationDelegate, @preconcurrency UNUser
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        // Nothing a real notification asks for runs while the demo does: the real model stays paused
+        // (its key forgotten, no Face ID), whether or not it was ever made. A lock-screen button
+        // never fails silently, so say why nothing was answered.
+        let answers = response.actionIdentifier != UNNotificationDefaultActionIdentifier && response.actionIdentifier != PushCategories.open
+        switch Demo.notificationGate(demoRunning: demo.model != nil, answers: answers) {
+        case .proceed: break
+        case .ignore: return
+        case .tellNotAnswered:
+            LocalNotice.post(DemoSession.notAnsweredNotice)
+            return
+        }
         let info = response.notification.request.content.userInfo
         guard let object = info["herdr"], let data = try? JSONSerialization.data(withJSONObject: object),
               let message = try? JSONDecoder().decode(PushMessage.self, from: data) else {
@@ -57,6 +83,19 @@ final class AppDelegate: NSObject, UIApplicationDelegate, @preconcurrency UNUser
         default: .open
         }
         await model.handle(action, for: message)
+    }
+}
+
+/// A local notification with the text alone.
+enum LocalNotice {
+    static func post(_ text: String) {
+        let content = UNMutableNotificationContent()
+        content.title = "Kelpie"
+        content.body = text
+        let request = UNNotificationRequest(identifier: "answer-\(UUID().uuidString)", content: content, trigger: nil)
+        UNUserNotificationCenter.current().add(request) { error in
+            if let error { Diagnostics.note("push: local notification failed: \(error)") }
+        }
     }
 }
 

@@ -9,7 +9,7 @@ settings:
   base:
     DEVELOPMENT_TEAM: 98HL9432XR
     CODE_SIGN_STYLE: Automatic
-    MARKETING_VERSION: "0.1.16"
+    MARKETING_VERSION: "0.1.23"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "6.0"
     TARGETED_DEVICE_FAMILY: "1,2"
@@ -17,10 +17,11 @@ packages:
   HerdrKit:
     path: .
   # MIT. The terminal emulator and view for now; the shared Rust core (libghostty-vt) may replace it.
-  # Our fork: 1.99.6 + one commit making resetInputBuffer public (autocorrect needs it).
+  # Our fork, branch public-input-reset: 1.99.6 plus a public resetInputBuffer that drops a
+  # correction applied during the reset (autocorrect needs both), and flick scrolling.
   SwiftTerm:
     url: https://github.com/kfiducia/SwiftTerm
-    revision: 90ec323aaff10fb8b9914946f8c1f1de79b4b5ac
+    revision: 4cad0be6e87e7c8ed55152f6600af01dcef52fc6
 targets:
   Kelpie:
     type: application
@@ -57,6 +58,7 @@ targets:
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         INFOPLIST_KEY_CFBundleDisplayName: Kelpie
         INFOPLIST_KEY_NSFaceIDUsageDescription: Face ID unlocks the key Kelpie uses to reach your machines.
+        INFOPLIST_KEY_NSCameraUsageDescription: Kelpie uses the camera only to read the pairing code a machine shows. Images never leave the phone.
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: Kelpie connects to herdr-core on machines on your network.
         INFOPLIST_KEY_NSSupportsLiveActivities: YES
         # A bigger budget of immediate (priority-10) Live Activity pushes; the person can turn it

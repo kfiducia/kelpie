@@ -1,0 +1,24 @@
+# gitleaks settings for scripts/publish-public.sh: the default rules, minus a few known test
+# values. A change here changes what may be published: review it as you would the script.
+# The script scans a flat copy of the tree (every file renamed to <n>-<path>.txt), so path
+# rules here would not match: the files it leaves out are named in the script (SCAN_EXEMPT).
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Throwaway test values"
+regexTarget = "line"
+regexes = [
+  # The relay tests' stand-in CHALLENGE_HMAC_KEY ("test-only-challenge-key-32-bytes"), on the
+  # two lines that set it (relay/test/api.test.ts, relay/vitest.config.ts) and nowhere else.
+  '''^\s*(const HMAC_KEY =|CHALLENGE_HMAC_KEY:) "dGVzdC1vbmx5LWNoYWxsZW5nZS1rZXktMzItYnl0ZXM="[;,]\s*$''',
+  # The relay tests' throwaway test-root key and .p8 (relay/test/fixtures.ts; see its header):
+  # these two keys exactly, each whole block under its own name, so no other key passes. (gitleaks
+  # matches the lines a multi-line finding spans, so (?m) anchors each end to a line.)
+  '''(?m)^export const TEST_ROOT_KEY_PEM = `-----BEGIN PRIVATE[ ]KEY-----\nMIG2AgEAMBAGByqGSM49AgEGBSuBBAAiBIGeMIGbAgEBBDAO0/ZXfDHbIoQBaNbV\nUo/e1LP9qNgJ3b2QjrV2WQ2JsSpSeGnUaTexG3hEA7F9XCWhZANiAAQrH9jcfxUI\nrZfFVa2/Q\+x1ejboUmMrJsouW3DHzf4cUGMEaonh3l4VszTpzNkC8mMXk8PCOaxS\nherDV795qOViKA0Gi9zWfV29uEJ0cOGwlYxiik8g5D4UTPc\+EJv/PuY=\n-----END PRIVATE[ ]KEY-----`;$''',
+  '''(?m)^export const TEST_APNS_P8 = `-----BEGIN PRIVATE[ ]KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQghCe2Nr\+Xbo1LMCmd\nTKvMYRUW1JoOfsfZGipWHs\+TdJyhRANCAATrOtHcOkg6na0k8SFZzUBxpzpVuPbW\nvhWbxuHco/L\+sHPgmoJtKA8gcz0NzUR82FpvXxe7/n/yCE92jjzf9F6o\n-----END PRIVATE[ ]KEY-----`;$''',
+  # The UserDefaults key for the prompts the banner has shown (App/Sources/AppModel.swift).
+  '''^\s*private static let promptsSeenKey = "banner\.promptsSeen\.v\d+"\s*$''',
+  # A comment in SecretBytesTests.swift that the generic rule reads as a key.
+  '''^\s*// What KeyStore sealed before: p384\.rawRepresentation \+ mldsa\.seed\.\s*$''',
+]

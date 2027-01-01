@@ -13,6 +13,17 @@ public enum Attention: Int, Comparable, Sendable {
     public static func < (a: Attention, b: Attention) -> Bool { a.rawValue < b.rawValue }
 }
 
+/// An ask the agent still stands by (herdr-ask): what it asked and when it asked.
+public struct Ask: Equatable, Sendable {
+    public var askedAt: UInt64
+    public var text: String
+
+    public init(askedAt: UInt64, text: String) {
+        self.askedAt = askedAt
+        self.text = text
+    }
+}
+
 /// A blocked status record: the root (`record` nil) or a sub-agent's.
 public struct BlockedRecord: Equatable, Sendable {
     public var record: String?
@@ -27,6 +38,9 @@ public struct AttentionItem: Equatable, Sendable, Identifiable {
     public var status: AgentStatus?
     /// For a needs-you row: which record is waiting.
     public var blocked: BlockedRecord?
+    /// For a needs-you row waiting on an ask (herdr-ask): what it asked, and when. The row
+    /// has no `blocked` record then: the reply goes to the terminal as a normal message.
+    public var ask: Ask?
     /// Marked unread (`fleet.unread`), or a snooze that ran out unseen: shown with a dot.
     public var unread = false
     /// Snoozed until then (`fleet.snooze`); nil when it isn't, and always nil while it waits on you.
@@ -148,6 +162,13 @@ public struct AttentionBoard: Sendable {
             t.state = "finished"
             t.status = nil
             t.records = [:]
+            t.foreground = nil
+        case "foreground":
+            // What runs in it now (null: nothing the core could read). Only for its tile, so one
+            // the board can't read just leaves the tile as it was.
+            if data.isNull { t.foreground = nil }
+            else if let fg = try? data.decode(Foreground.self) { t.foreground = fg }
+            else { return false }
         case "lost", "restarted", "keep":
             // A kept terminal comes back in place after it's lost: fetch its facts.
             unknown.insert(address)
@@ -204,6 +225,12 @@ public struct AttentionBoard: Sendable {
         if let blocked = t.blockedRecords.first {
             return AttentionItem(terminal: t, attention: .needsYou, status: blocked.status,
                                  blocked: BlockedRecord(record: blocked.record, status: blocked.status))
+        }
+        // An agent that asked with herdr-ask and still stands by it waits on you too, as the
+        // Mac's menu bar and the Live Activity already count it (status_item::asking).
+        if let ask = AgentLabels.standingAsk(t.labels, turn: t.turn, working: t.status?.state == "working") {
+            return AttentionItem(terminal: t, attention: .needsYou, status: t.status,
+                                 ask: Ask(askedAt: ask.askedAt, text: ask.text))
         }
         let attention: Attention = switch t.status?.state {
         case "error": .error

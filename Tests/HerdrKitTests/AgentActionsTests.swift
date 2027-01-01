@@ -296,30 +296,244 @@ import Testing
         #expect(await core.sent.isEmpty)
     }
 
+    /// Menus the strict `Choices.parse` won't pin down still count: blank lines between options,
+    /// no hint under it (an older one higher up), numbers skipped.
+    @Test func refusesWhenALooseMenuIsOnScreen() async {
+        for screen in AnswerTests.looseMenus {
+            let core = CommandCore(get: Self.terminal(#"{"address":"t1","state":"live","turn":3,"status":{"state":"idle"}}"#), screen: screen)
+            await #expect(throws: CommandError.menuShown) { try await core.sendCommand("/clear", to: "t1") }
+            #expect(await core.sent.isEmpty)
+        }
+    }
+
     @Test func refusesAnEndedSession() async {
         let core = CommandCore(get: Self.terminal(#"{"address":"t1","state":"finished","turn":3}"#), screen: "")
         await #expect(throws: CommandError.notLive) { try await core.sendCommand("/clear", to: "t1") }
     }
 }
 
-/// Answers `terminal.get` and `terminal.read`, and records `terminal.send`.
-actor CommandCore: CoreCalling {
-    let get: JSONValue
-    let screen: String
-    private(set) var sent: [JSONValue] = []
+/// The ask reply path: sent only to the agent still standing by that same ask.
+@Suite struct ReplyToAskTests {
+    static func core(_ json: String, screen: String = "> \n") -> CommandCore {
+        CommandCore(get: SendCommandTests.terminal(json), screen: screen)
+    }
 
-    init(get: JSONValue, screen: String) {
+    static let standing = #"{"address":"t1","state":"live","turn":3,"status":{"state":"done"},"labels":{"fleet.ask":"3|100|decide|Where?"},"foreground":{"name":"claude"}}"#
+
+    /// An idle agent is sent with `if: idle`, the core's one check as it writes; a `done` one
+    /// can't be (the core takes only idle or working), so it goes without.
+    @Test func anIdleAgentIsCheckedAsTheCoreWrites() async throws {
+        let idle = Self.core(#"{"address":"t1","state":"live","turn":3,"status":{"state":"idle"},"labels":{"fleet.ask":"3|100|decide|Where?"},"foreground":{"name":"claude"}}"#)
+        try await idle.replyToAsk("staging", terminal: "t1", askedAt: 100)
+        #expect(await idle.sent.first?["if"] == .string("idle"))
+        let done = Self.core(Self.standing)
+        try await done.replyToAsk("staging", terminal: "t1", askedAt: 100)
+        #expect(await done.sent.first?["if"] == nil)
+    }
+
+    /// What the core saw as it wrote: the agent gone (status cleared, back at its shell), a new
+    /// turn, or at work. The reply was typed: say where it may have gone.
+    @Test func aReplyWrittenAfterTheAgentMovedOnSaysSo() async {
+        let get = SendCommandTests.terminal(Self.standing)
+        let cases: [(JSONValue, String?)] = [
+            (.object(["status": .null, "turn": .number(3)]), nil),
+            (.object(["status": .string("done"), "turn": .number(4)]), "done"),
+            (.object(["status": .string("working"), "turn": .number(3)]), "working"),
+        ]
+        for (result, status) in cases {
+            let core = CommandCore(get: get, screen: "> \n", sendResult: result)
+            await #expect(throws: CommandError.landedElsewhere(status: status)) {
+                try await core.replyToAsk("staging", terminal: "t1", askedAt: 100)
+            }
+            #expect(await core.sent.count == 1, "it was typed")
+        }
+    }
+
+    /// An agent that never reports a status has none to clear: a null one as the core writes is
+    /// no sign it left, so the reply that landed isn't called lost.
+    @Test func anAgentWithoutAStatusIsJudgedByItsTurn() async throws {
+        let silent = #"{"address":"t1","state":"live","turn":3,"labels":{"fleet.ask":"3|100|decide|Where?"},"foreground":{"name":"claude"}}"#
+        let core = CommandCore(get: SendCommandTests.terminal(silent), screen: "> \n",
+                               sendResult: .object(["status": .null, "turn": .number(3)]))
+        try await core.replyToAsk("staging", terminal: "t1", askedAt: 100)
+        #expect(await core.sent.count == 1)
+    }
+
+    /// An answer without a status field says nothing about the agent leaving (only an explicit
+    /// null does); and a shell in front afterwards is no alarm: the reply itself may have ended
+    /// the agent ("/exit", "yes, quit") or opened an editor.
+    @Test func onlyWhatTheCoreSawAsItWroteCounts() async throws {
+        let shell = #"{"address":"t1","state":"live","turn":3,"labels":{"fleet.ask":"3|100|decide|Where?"},"foreground":{"name":"zsh"}}"#
+        let core = CommandCore(get: SendCommandTests.terminal(Self.standing), screen: "> \n",
+                               sendResult: .object(["turn": .number(3)]), getAfterSend: SendCommandTests.terminal(shell))
+        try await core.replyToAsk("/exit", terminal: "t1", askedAt: 100)
+        #expect(await core.sent.count == 1)
+    }
+
+    /// `if: idle` refused: nothing typed. Still standing by the ask (only its word changed, idle
+    /// to done): send again. Gone: said so.
+    @Test func anIdleCheckThatFailsIsReadAgain() async {
+        let idle = SendCommandTests.terminal(#"{"address":"t1","state":"live","turn":3,"status":{"state":"idle"},"labels":{"fleet.ask":"3|100|decide|Where?"},"foreground":{"name":"claude"}}"#)
+        let refusal = RPCError.server(code: 10, message: "t1 is done, not idle", kind: "status_mismatch")
+        let changed = FailingSendCore(get: idle, error: refusal, getAfterFailure: SendCommandTests.terminal(Self.standing))
+        await #expect(throws: CommandError.changedAsSent) { try await changed.replyToAsk("y", terminal: "t1", askedAt: 100) }
+        let left = FailingSendCore(get: idle, error: refusal, getAfterFailure: SendCommandTests.terminal(
+            #"{"address":"t1","state":"live","turn":3,"labels":{"fleet.ask":"3|100|decide|Where?"},"foreground":{"name":"zsh"}}"#))
+        await #expect(throws: CommandError.askGone) { try await left.replyToAsk("y", terminal: "t1", askedAt: 100) }
+    }
+
+    @Test func sendsToTheAgentStillStandingByTheAsk() async throws {
+        let core = Self.core(Self.standing)
+        try await core.replyToAsk("staging", terminal: "t1", askedAt: 100)
+        let sent = await core.sent
+        #expect(sent.count == 1)
+        #expect(sent.first?["text"] == .string("staging"))
+        #expect(sent.first?["force"] == nil)
+    }
+
+    @Test func refusesWhenTheAskWasAnsweredOrReplaced() async {
+        let moved = #"{"address":"t1","state":"live","turn":4,"status":{"state":"done"},"labels":{"fleet.ask":"3|100|decide|Where?"}}"#
+        let working = #"{"address":"t1","state":"live","turn":3,"status":{"state":"working"},"labels":{"fleet.ask":"3|100|decide|Where?"}}"#
+        let gone = #"{"address":"t1","state":"live","turn":3,"status":{"state":"done"}}"#
+        for json in [moved, working, gone] {
+            let core = Self.core(json)
+            await #expect(throws: CommandError.askGone) { try await core.replyToAsk("staging", terminal: "t1", askedAt: 100) }
+            #expect(await core.sent.isEmpty)
+        }
+        let other = Self.core(Self.standing)
+        await #expect(throws: CommandError.askGone, "a newer ask on the same turn") {
+            try await other.replyToAsk("staging", terminal: "t1", askedAt: 99)
+        }
+    }
+
+    static func asking(foreground: String?, app: String? = nil) -> String {
+        let status = app.map { #"{"state":"done","app":"\#($0)"}"# } ?? #"{"state":"done"}"#
+        let fg = foreground.map { #","foreground":\#($0)"# } ?? ""
+        return #"{"address":"t1","state":"live","turn":3,"status":\#(status),"labels":{"fleet.ask":"3|100|decide|Where?"}\#(fg)}"#
+    }
+
+    /// The agent left, or nothing in front is known: the reply might run as a command at a shell.
+    @Test func refusesUnlessAnAgentIsInFront() async {
+        let refused: [(String?, String?)] = [
+            (#"{"name":"zsh","argv":["-zsh"]}"#, nil),
+            (#"{"name":"-zsh"}"#, nil),
+            (#"{"name":"pwsh.exe"}"#, nil),
+            (#"{"name":"/bin/bash","argv":["/bin/bash"]}"#, nil),
+            (#"{"name":"zsh"}"#, "claude-code"),
+            (#"{"name":"vim","argv":["vim","a.txt"]}"#, nil),
+            (nil, "claude-code"),
+            ("null", "claude-code"),
+            (#"{"pid":7}"#, "claude-code"),
+        ]
+        for (fg, app) in refused {
+            let core = Self.core(Self.asking(foreground: fg, app: app))
+            await #expect(throws: CommandError.askGone, "\(fg ?? "no foreground") / \(app ?? "no app")") {
+                try await core.replyToAsk("rm -rf build", terminal: "t1", askedAt: 100)
+            }
+            #expect(await core.sent.isEmpty)
+        }
+    }
+
+    /// The connection failing on the send itself: it may be typed, so it isn't offered again.
+    /// A core refusal is nothing typed, and stays itself.
+    @Test func aSendThatMayHaveLandedSaysSo() async {
+        let dropped = FailingSendCore(get: SendCommandTests.terminal(Self.standing), error: RPCError.closed)
+        await #expect(throws: CommandError.maybeSent) { try await dropped.replyToAsk("y", terminal: "t1", askedAt: 100) }
+        let refused = FailingSendCore(get: SendCommandTests.terminal(Self.standing),
+                                      error: RPCError.server(code: 1, message: "blocked"))
+        await #expect(throws: RPCError.server(code: 1, message: "blocked")) {
+            try await refused.replyToAsk("y", terminal: "t1", askedAt: 100)
+        }
+    }
+
+    /// A line break would send the first line early and the rest as another message.
+    @Test func aReplyIsOneLine() async {
+        for text in ["staging\nand skip the migration", "a\rb", "a\tb"] {
+            let core = Self.core(Self.standing)
+            await #expect(throws: CommandError.oneLine) { try await core.replyToAsk(text, terminal: "t1", askedAt: 100) }
+            #expect(await core.sent.isEmpty)
+        }
+    }
+
+    @Test func sendsToAnyAgentInFront() async throws {
+        let sent: [(String, String?)] = [
+            (#"{"name":"codex","argv":["codex"]}"#, nil),
+            (#"{"name":"node","argv":["node","/opt/pi/cli.js"]}"#, "pi"),
+            (#"{"name":"claude"}"#, nil),
+        ]
+        for (fg, app) in sent {
+            let core = Self.core(Self.asking(foreground: fg, app: app))
+            try await core.replyToAsk("staging", terminal: "t1", askedAt: 100)
+            #expect(await core.sent.count == 1, "\(fg)")
+        }
+    }
+
+    @Test func refusesADialogAMenuOrAnEndedSession() async {
+        let blocked = Self.core(#"{"address":"t1","state":"live","turn":3,"status":{"state":"done"},"records":{"a":{"state":"blocked","kind":"permission"}},"labels":{"fleet.ask":"3|100|decide|Where?"}}"#)
+        await #expect(throws: CommandError.waiting(kind: "permission")) { try await blocked.replyToAsk("y", terminal: "t1", askedAt: 100) }
+        let menu = Self.core(Self.standing, screen: AnswerTests.looseMenus[0])
+        await #expect(throws: CommandError.menuShown) { try await menu.replyToAsk("y", terminal: "t1", askedAt: 100) }
+        let ended = Self.core(#"{"address":"t1","state":"finished","turn":3,"labels":{"fleet.ask":"3|100|decide|Where?"}}"#)
+        await #expect(throws: CommandError.notLive) { try await ended.replyToAsk("y", terminal: "t1", askedAt: 100) }
+        #expect(await blocked.sent.isEmpty)
+        #expect(await menu.sent.isEmpty)
+        #expect(await ended.sent.isEmpty)
+    }
+}
+
+/// Answers `terminal.get` and `terminal.read`; `terminal.send` fails with `error`.
+actor FailingSendCore: CoreCalling {
+    let get: JSONValue
+    let error: Error
+    /// What `terminal.get` shows once the send failed; `get` when nil.
+    let getAfterFailure: JSONValue?
+    private var failed = false
+
+    init(get: JSONValue, error: Error, getAfterFailure: JSONValue? = nil) {
         self.get = get
-        self.screen = screen
+        self.error = error
+        self.getAfterFailure = getAfterFailure
     }
 
     func call(_ method: String, _ params: [String: JSONValue]) async throws -> JSONValue {
         switch method {
-        case "terminal.get": return get
+        case "terminal.get": return failed ? getAfterFailure ?? get : get
+        case "terminal.read": return .object(["text": .string("> \n")])
+        default:
+            failed = true
+            throw error
+        }
+    }
+
+    func claim(_ asked: Asked) -> Bool { true }
+    func release(_ asked: Asked) {}
+}
+
+/// Answers `terminal.get` and `terminal.read`, and records `terminal.send`.
+actor CommandCore: CoreCalling {
+    let get: JSONValue
+    let screen: String
+    /// What `terminal.send` answers; by default what the core saw as it wrote, as it does: the
+    /// status word and turn `get` shows.
+    let sendResult: JSONValue?
+    /// What `terminal.get` shows once something was sent; `get` when nil.
+    let getAfterSend: JSONValue?
+    private(set) var sent: [JSONValue] = []
+
+    init(get: JSONValue, screen: String, sendResult: JSONValue? = nil, getAfterSend: JSONValue? = nil) {
+        self.get = get
+        self.screen = screen
+        self.sendResult = sendResult
+        self.getAfterSend = getAfterSend
+    }
+
+    func call(_ method: String, _ params: [String: JSONValue]) async throws -> JSONValue {
+        switch method {
+        case "terminal.get": return sent.isEmpty ? get : getAfterSend ?? get
         case "terminal.read": return .object(["text": .string(screen)])
         case "terminal.send":
             sent.append(.object(params))
-            return .object(["status": .string("sent")])
+            return sendResult ?? .object(["status": get["status"]?["state"] ?? .null, "turn": get["turn"] ?? .number(0)])
         default: throw RPCError.server(code: -1, message: "unexpected \(method)")
         }
     }
