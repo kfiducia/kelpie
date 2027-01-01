@@ -86,6 +86,96 @@ public final class Pairing: @unchecked Sendable {
     let keys: AuthorizedKeys
     let listener: Int32
     private let state = State()
+    private let enrollment = Enrollment()
+
+    /// Decides between writing the phone's keys and calling the pairing off, so one of them
+    /// always knows about the other.
+    final class Enrollment: @unchecked Sendable {
+        private let lock = NSCondition()
+        private var withdrawn = false
+        private var writing = false
+        private var committed = false
+        private var added: [String] = []
+        /// One withdrawal at a time: a second waits for the first's removal.
+        let withdrawal = NSLock()
+
+        /// False once the pairing is withdrawn: then nothing may be written.
+        func begin() -> Bool {
+            lock.lock()
+            defer { lock.unlock() }
+            guard !withdrawn else { return false }
+            writing = true
+            return true
+        }
+
+        /// The write is over, with the lines it added. False when the pairing was withdrawn
+        /// meanwhile: whoever withdrew it takes them off again.
+        func finish(_ lines: [String]) -> Bool {
+            lock.lock()
+            defer { lock.unlock() }
+            added = lines
+            writing = false
+            lock.broadcast()
+            return !withdrawn
+        }
+
+        /// The pairing stands: withdrawing does nothing from now on. False if it was withdrawn.
+        func commit() -> Bool {
+            lock.lock()
+            defer { lock.unlock() }
+            guard !withdrawn else { return false }
+            committed = true
+            return true
+        }
+
+        /// No write starts after this; one under way is waited for. The lines added so far
+        /// (none once committed).
+        func withdraw() -> [String] {
+            lock.lock()
+            defer { lock.unlock() }
+            guard !committed else { return [] }
+            withdrawn = true
+            while writing { lock.wait() }
+            return added
+        }
+
+        func removed() { lock.withLock { added = [] } }
+    }
+
+    /// Makes the pairing final, just before it is announced. False when it was withdrawn: its
+    /// keys are gone (or going), so it must not be announced.
+    func commit() -> Bool { enrollment.commit() }
+
+    /// What calling a pairing off found.
+    public enum Withdrawal: Equatable, Sendable {
+        /// No key had been added.
+        case nothingAdded
+        /// The phone's keys had just been added, and are gone again.
+        case removed
+        /// They had been added and couldn't be taken off: why.
+        case keysRemain(String)
+    }
+
+    /// Calls the pairing off: no key is added from now on, and any this pairing has already
+    /// added comes off again; does nothing once `commit` has succeeded. Waits for a write under
+    /// way and for the key file's lock (normally milliseconds; 10 s or more when another program
+    /// holds it), so call it off the cooperative threads.
+    public func withdraw() -> Withdrawal {
+        enrollment.withdrawal.withLock {
+            let added = enrollment.withdraw()
+            guard !added.isEmpty else { return .nothingAdded }
+            do {
+                let removal = try keys.remove(exactly: added)
+                guard removal.stillPresent.isEmpty else {
+                    return .keysRemain("authorized_keys was replaced while it was being rewritten, and \(removal.stillPresent.count) of the keys are back")
+                }
+                enrollment.removed()
+                return .removed
+            } catch {
+                return .keysRemain("\(error)")
+            }
+        }
+    }
 
     final class State: @unchecked Sendable {
         private let lock = NSCondition()
@@ -390,11 +480,20 @@ public final class Pairing: @unchecked Sendable {
         case .peerGone:
             return .phoneLeft
         case .matched:
+            guard enrollment.begin() else {
+                reply(fd, .err(.declined))
+                return .cancelled
+            }
             do {
                 let added = try keys.append(offer.enrolledLines)
+                guard enrollment.finish(added) else {
+                    reply(fd, .err(.declined))
+                    return .cancelled
+                }
                 reply(fd, .ok(user: options.user, added: added.count, core: nil))
                 return .enrolled(name: offer.name, offered: offer.enrolledLines, added: added)
             } catch {
+                _ = enrollment.finish([])
                 // The contract has no "failed" reply; nothing was added, as with a decline.
                 reply(fd, .err(.declined))
                 return .failed("\(error)")
@@ -405,41 +504,47 @@ public final class Pairing: @unchecked Sendable {
     enum Decision: Sendable { case matched, declined, timedOut, peerGone }
 
     /// The first of: the person typing the right code (or declining, or three wrong codes), the
-    /// window ending, or the phone's session closing.
+    /// window ending, the phone's session closing, or the task being cancelled (a decline).
     func confirm(offer: PairingOffer, sas: UInt32, confirmer: some PairConfirmer, peer fd: Int32) async -> Decision {
         let tries = options.tries
         let window = options.confirmWindow
         let stop = Flag()
-        return await withCheckedContinuation { continuation in
-            let once = Once(continuation)
-            let asking = Task {
-                for attempt in 1...tries {
-                    guard let typed = await confirmer.typedCode(for: offer, attempt: attempt),
-                          !typed.trimmingCharacters(in: .whitespaces).isEmpty else {
-                        once.resume(.declined)
-                        return
+        let cancellation = Cancellation()
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                let once = Once(continuation)
+                cancellation.onCancel { once.resume(.declined) }
+                let asking = Task {
+                    for attempt in 1...tries {
+                        guard let typed = await confirmer.typedCode(for: offer, attempt: attempt),
+                              !typed.trimmingCharacters(in: .whitespaces).isEmpty else {
+                            once.resume(.declined)
+                            return
+                        }
+                        if Task.isCancelled { return }
+                        if PairingSAS.typed(typed) == sas {
+                            once.resume(.matched)
+                            return
+                        }
                     }
-                    if Task.isCancelled { return }
-                    if PairingSAS.typed(typed) == sas {
-                        once.resume(.matched)
-                        return
-                    }
+                    once.resume(.declined)
                 }
-                once.resume(.declined)
+                let timer = Task {
+                    try? await Task.sleep(for: .seconds(window))
+                    if !Task.isCancelled { once.resume(.timedOut) }
+                }
+                let watcher = Thread {
+                    if Self.waitForHangup(fd, stop: stop) { once.resume(.peerGone) }
+                }
+                once.onResume {
+                    asking.cancel()
+                    timer.cancel()
+                    stop.set()
+                }
+                watcher.start()
             }
-            let timer = Task {
-                try? await Task.sleep(for: .seconds(window))
-                if !Task.isCancelled { once.resume(.timedOut) }
-            }
-            let watcher = Thread {
-                if Self.waitForHangup(fd, stop: stop) { once.resume(.peerGone) }
-            }
-            once.onResume {
-                asking.cancel()
-                timer.cancel()
-                stop.set()
-            }
-            watcher.start()
+        } onCancel: {
+            cancellation.cancel()
         }
     }
 
@@ -502,6 +607,30 @@ final class Flag: @unchecked Sendable {
     private var value = false
     var isSet: Bool { lock.withLock { value } }
     func set() { lock.withLock { value = true } }
+}
+
+/// Runs an action when cancelled, whichever of the two comes first.
+final class Cancellation: @unchecked Sendable {
+    private let lock = NSLock()
+    private var cancelled = false
+    private var action: (() -> Void)?
+
+    func onCancel(_ action: @escaping () -> Void) {
+        let now: Bool = lock.withLock {
+            if !cancelled { self.action = action }
+            return cancelled
+        }
+        if now { action() }
+    }
+
+    func cancel() {
+        let action: (() -> Void)? = lock.withLock {
+            cancelled = true
+            defer { self.action = nil }
+            return self.action
+        }
+        action?()
+    }
 }
 
 /// Resumes a continuation once, with the first result, and then runs the cancellers added.

@@ -10,6 +10,8 @@ public final class SignalCleanup: @unchecked Sendable {
     public static let signals = [SIGINT, SIGTERM, SIGHUP]
 
     private let lock = NSLock()
+    /// Held while the cleanups run, so a normal exit waits for a signal's (they edit the file).
+    private let running = NSLock()
     private var cleanups: [() -> Void] = []
     private var sources: [DispatchSourceSignal] = []
     private let queue = DispatchQueue(label: "kelpie-pair.signals")
@@ -33,11 +35,13 @@ public final class SignalCleanup: @unchecked Sendable {
 
     /// Runs the cleanups now (a normal exit), once.
     public func runCleanups() {
-        let list: [() -> Void] = lock.withLock {
-            defer { cleanups = [] }
-            return cleanups
+        running.withLock {
+            let list: [() -> Void] = lock.withLock {
+                defer { cleanups = [] }
+                return cleanups
+            }
+            list.forEach { $0() }
         }
-        list.forEach { $0() }
     }
 
     func fire(_ sig: Int32) {
