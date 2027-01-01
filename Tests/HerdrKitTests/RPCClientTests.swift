@@ -14,6 +14,10 @@ final class FakeCore: LineTransport, @unchecked Sendable {
     var errorKinds: [String: String] = [:]
     /// Never answers: the line goes out and nothing comes back.
     var silent = false
+    /// What a method's answer makes of the others: the first time it is called, these replace `answers`.
+    var after: [String: [String: JSONValue]] = [:]
+    /// The same, applied on the first call made once `after` has been used up.
+    var later: [String: [String: JSONValue]] = [:]
 
     init(answers: [String: JSONValue] = [:]) {
         self.answers = answers
@@ -36,6 +40,11 @@ final class FakeCore: LineTransport, @unchecked Sendable {
         } else {
             .object(["jsonrpc": .string("2.0"), "id": id, "result": answers[method] ?? .null])
         }
+        // `later` waits for a read made after the key, so it never lands on the check before it.
+        if after.isEmpty, sent.contains(where: { $0["method"]?.string == "terminal.keys" }) {
+            for (name, value) in later.removeValue(forKey: method) ?? [:] { answers[name] = value }
+        }
+        for (name, value) in after.removeValue(forKey: method) ?? [:] { answers[name] = value }
         sink.yield(try JSONEncoder().encode(reply))
     }
 

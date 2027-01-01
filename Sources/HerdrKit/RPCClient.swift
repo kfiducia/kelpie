@@ -28,6 +28,19 @@ public enum RPCError: Error, Equatable, Sendable {
     }
 }
 
+/// In words, for any place that shows one as it is (not "RPCError error 1").
+extension RPCError: LocalizedError {
+    public var errorDescription: String? {
+        switch self {
+        case .server(_, let message, let kind):
+            return message.isEmpty ? (kind == "not_found" ? "Not found on the machine." : "The machine refused the request.") : message
+        case .closed: return "The connection to the machine closed."
+        case .subscribed: return "The connection is busy."
+        case .timeout: return "The machine didn't answer in time."
+        }
+    }
+}
+
 /// A JSON-RPC notification from the core (`event`, `heartbeat`, `missed`).
 public struct CoreNotification: Sendable, Equatable {
     public var method: String
@@ -116,7 +129,10 @@ public actor RPCClient: CoreCalling {
     }
 
     /// Marks a dialog as being answered; false if it already is or was.
-    public func claim(_ asked: Asked) -> Bool { answered.insert(asked).inserted }
+    public func claim(_ asked: Asked) -> Bool {
+        guard !answered.contains(where: { $0.overlaps(asked) }) else { return false }
+        return answered.insert(asked).inserted
+    }
 
     /// Lets a dialog be answered again: nothing reached the program.
     public func release(_ asked: Asked) { answered.remove(asked) }

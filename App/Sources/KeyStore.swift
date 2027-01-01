@@ -14,7 +14,7 @@ import Security
 ///   re-enrolling a face makes it unusable (make a new key and authorize it again).
 /// - While signing, the P-384 key is in this app's memory; only the Secure
 ///   Enclave part never leaves the chip.
-/// One Face ID covers 60 s of use.
+/// Every visit asks Face ID afresh: an unlock this app didn't ask for never opens the key.
 enum KeyStore {
     private static let service = "com.kfiducia.kelpie.ssh"
     /// The Secure Enclave ML-KEM-1024 key (its wrapped form).
@@ -53,7 +53,7 @@ enum KeyStore {
     // adds it. Packing and unpacking live in HerdrKit's SSHKeyPayload (unit-tested there).
 
     private static func publicLines(p384: P384.Signing.PrivateKey, mldsa: MLDSA44Ed25519Key?) -> String {
-        let comment = "herdr-phone-\(UIDeviceName.current)"
+        let comment = "kelpie-\(UIDeviceName.current)"
         var lines: [String] = []
         if let mldsa { lines.append(SSHTransport.authorizedKeyLine(for: NIOSSHPrivateKey(custom: mldsa), comment: comment)) }
         lines.append(SSHTransport.authorizedKeyLine(for: NIOSSHPrivateKey(p384Key: p384), comment: comment))
@@ -121,47 +121,37 @@ enum KeyStore {
         writePublicKeyFile(lines)
     }
 
-    /// Asks for Face ID once, then returns the SSH keys ready to sign, the post-quantum one first.
-    static func unlockedKeys(reason: String) async throws -> [NIOSSHPrivateKey] {
-        let context = LAContext()
-        context.touchIDAuthenticationAllowableReuseDuration = 60
-        // Face ID's own errors (cancel, a miss, lockout) pass through as LAErrors.
-        try await context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: reason)
-        // Past here every failure is labelled where it happens: gone for good, or passing.
-        let wrap = lookup(wrapAccount), sealedItem = lookup(sealedAccount)
-        for item in [wrap, sealedItem] where item.data == nil {
-            throw KeyOpenFailure(lost: item.status == errSecItemNotFound, detail: "Keychain \(item.status)")
-        }
-        guard let wrapBlob = wrap.data, let sealed = sealedItem.data else { throw KeyOpenFailure(lost: true, detail: "missing") }
-        var opened: Data
-        let wrapper: SecureEnclave.MLKEM1024.PrivateKey
-        do {
-            // Any error here, whatever its type, means this face can't open this key: lost.
-            wrapper = try SecureEnclave.MLKEM1024.PrivateKey(dataRepresentation: wrapBlob, authenticationContext: context)
-            guard sealed.count > ciphertextLength else { throw KeyError.corrupt }
-            let ciphertext = sealed.prefix(ciphertextLength)
-            let secret = try wrapper.decapsulate(ciphertext)
-            opened = try AES.GCM.open(.init(combined: sealed.dropFirst(ciphertextLength)), using: symmetricKey(secret, Data(ciphertext)))
-        } catch {
-            throw KeyOpenFailure(lost: true, detail: "\(type(of: error))")
-        }
-        // Move the plaintext keys into a buffer that's zeroed on free, and zero CryptoKit's Data.
-        let unpacked: (p384: P384.Signing.PrivateKey, mldsa: MLDSA44Ed25519Key?)
-        do {
-            unpacked = try SSHKeyPayload.unpack(SecretBytes(wiping: &opened))
-        } catch SSHKeyPayload.PayloadError.badLength {
-            throw KeyOpenFailure(lost: true, detail: "unreadable key")
-        }
-        let p384 = unpacked.p384
+    /// Asks for Face ID, then returns the SSH keys ready to sign, the post-quantum one first.
+    ///
+    /// Face ID agreeing and the enclave agreeing are two different questions. `LAContext` will
+    /// answer for an unlock this app didn't cause — a passcode a minute ago, or a session still
+    /// coming up as a widget link or the Live Activity resumes — and the enclave won't. So a key
+    /// that won't open the first time is opened again, right after a Face ID prompt of its own,
+    /// and only the second refusal is called `lost`. That word is worth a prompt: it tells the
+    /// person to delete their only login key and re-authorize every machine, and
+    /// `docs/notes/phone-key-unlock.md` is the phone log where three passing refusals said
+    /// exactly that.
+    ///
+    /// `frontmost` is asked before the second prompt: right after the first sheet closes the app
+    /// can still be coming forward, and a prompt iOS refuses then would measure nothing. If the app
+    /// isn't in front, or iOS dismisses the second prompt, the first refusal is what's reported
+    /// (passing, so the badge offers to try again) rather than a cancel that hides it.
+    static func unlockedKeys(reason: String, frontmost: @MainActor () async -> Bool) async throws -> [NIOSSHPrivateKey] {
+        let opened = try await KeyOpenRetry.run(
+            open: { first in try await open(reason: reason, after: first) },
+            frontmost: frontmost,
+            note: { Diagnostics.note($0) }
+        )
+        let p384 = opened.p384
         let mldsa: MLDSA44Ed25519Key
-        if let stored = unpacked.mldsa {
+        if let stored = opened.mldsa {
             mldsa = stored
         } else {
             // Made before the post-quantum key: add it, keeping the P-384 key that's already authorized.
             do {
                 mldsa = try MLDSA44Ed25519Key()
                 let lines = publicLines(p384: p384, mldsa: mldsa)
-                try write(seal(SSHKeyPayload.pack(p384: p384, mldsa: mldsa), to: wrapper), account: sealedAccount)
+                try write(seal(SSHKeyPayload.pack(p384: p384, mldsa: mldsa), to: opened.wrapper), account: sealedAccount)
                 try write(Data(lines.utf8), account: publicAccount)
                 writePublicKeyFile(lines)
             } catch {
@@ -174,16 +164,73 @@ enum KeyStore {
         return [NIOSSHPrivateKey(custom: mldsa), NIOSSHPrivateKey(p384Key: p384)]
     }
 
+    /// What one Face ID buys: the opened keys, and the wrapper that opened them (needed to seal
+    /// the newer key onto the same pair without asking for Face ID a third time).
+    private typealias Opened = (p384: P384.Signing.PrivateKey, mldsa: MLDSA44Ed25519Key?,
+                                 wrapper: SecureEnclave.MLKEM1024.PrivateKey)
+
+    /// Face ID, then the enclave, then the AEAD open, each step labelled where it refused.
+    ///
+    /// `first`, the first try's refusal (nil on the first try), decides the meaning of an enclave
+    /// refusal rather than which line threw, because both of the passing causes look the same
+    /// from here: an enclave that won't honour this session and an enclave whose key was orphaned
+    /// by a change to Face ID can come back with the same code and neither carries a reason.
+    /// Asking again is the only cheap test of the difference, and it's the one that has to be
+    /// taken before a permanent claim is made off a temporary answer (`KeyOpenFailure.enclaveRefused`).
+    private static func open(reason: String, after first: KeyOpenFailure?) async throws -> Opened {
+        let context = LAContext()
+        // Face ID's own errors (cancel, a miss, lockout) pass through as LAErrors. No reuse of an
+        // unlock the app didn't ask for: `LAContext` would accept one, and the enclave would
+        // refuse it a line later and be reported as a lost key.
+        try await context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: reason)
+        // Past here every failure is labelled where it happens: gone for good, or passing.
+        let wrap = lookup(wrapAccount), sealedItem = lookup(sealedAccount)
+        for item in [wrap, sealedItem] where item.data == nil {
+            throw KeyOpenFailure(lost: item.status == errSecItemNotFound, detail: "Keychain \(item.status)")
+        }
+        guard let wrapBlob = wrap.data, let sealed = sealedItem.data else { throw KeyOpenFailure(lost: true, detail: "missing") }
+        guard sealed.count > ciphertextLength else {
+            throw KeyOpenFailure(lost: true, detail: "the stored key is \(sealed.count) bytes, not a sealed pair")
+        }
+        let ciphertext = Data(sealed.prefix(ciphertextLength))
+        var opened: Data
+        let wrapper: SecureEnclave.MLKEM1024.PrivateKey
+        let secret: SymmetricKey
+        do {
+            wrapper = try SecureEnclave.MLKEM1024.PrivateKey(dataRepresentation: wrapBlob, authenticationContext: context)
+            secret = try wrapper.decapsulate(ciphertext)
+        } catch {
+            // Face ID said yes a moment ago and the enclave still won't open the key. Usually the
+            // session rather than the key: only the same refusal twice is a loss.
+            throw KeyOpenFailure.enclaveRefused(error, after: first)
+        }
+        do {
+            opened = try AES.GCM.open(.init(combined: sealed.dropFirst(ciphertextLength)), using: symmetricKey(secret, ciphertext))
+        } catch {
+            // The wrapper opened, so this isn't a session answer: the stored key no longer matches
+            // it. Only a new key fixes that, and a change to Face ID is the usual way it happens.
+            throw KeyOpenFailure(lost: true, detail: "the stored key no longer matches its wrapper: \(KeyOpenFailure.detail(error))")
+        }
+        // Move the plaintext keys into a buffer that's zeroed on free, and zero CryptoKit's Data.
+        let unpacked: (p384: P384.Signing.PrivateKey, mldsa: MLDSA44Ed25519Key?)
+        do {
+            unpacked = try SSHKeyPayload.unpack(SecretBytes(wiping: &opened))
+        } catch SSHKeyPayload.PayloadError.badLength {
+            throw KeyOpenFailure(lost: true, detail: "the opened key is unreadable")
+        }
+        return (unpacked.p384, unpacked.mldsa, wrapper)
+    }
+
     private static func symmetricKey(_ secret: SymmetricKey, _ ciphertext: Data) -> SymmetricKey {
         HKDF<SHA256>.deriveKey(inputKeyMaterial: secret, salt: ciphertext, info: info, outputByteCount: 32)
     }
 
-    /// Documents/herdr-phone.pub, so the key can be fetched from the Mac
+    /// Documents/kelpie-phone.pub, so the key can be fetched from the Mac
     /// (devicectl) or shared from the Files app. It's public; nothing secret.
     static func writePublicKeyFile(_ line: String? = publicKeyLine) {
         guard let line, let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
         try? FileManager.default.createDirectory(at: docs, withIntermediateDirectories: true)
-        try? (line + "\n").write(to: docs.appendingPathComponent("herdr-phone.pub"), atomically: true, encoding: .utf8)
+        try? (line + "\n").write(to: docs.appendingPathComponent("kelpie-phone.pub"), atomically: true, encoding: .utf8)
     }
 
     // MARK: - Keychain

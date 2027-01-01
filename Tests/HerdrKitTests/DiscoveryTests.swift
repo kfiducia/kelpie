@@ -153,6 +153,33 @@ import Testing
         let lines = try String(contentsOf: ak, encoding: .utf8).split(separator: "\n")
         #expect(lines == ["ssh-ed25519 KEEP someone@else", "restrict ssh-ed25519 AAAA phone"])
     }
+
+    @Test func aKeyAlreadyThereUnderAnotherCommentIsNotAddedAgain() throws {
+        let home = FileManager.default.temporaryDirectory.appendingPathComponent("herdr-discovery-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: home) }
+        try FileManager.default.createDirectory(at: home.appendingPathComponent(".ssh"), withIntermediateDirectories: true)
+        let ak = home.appendingPathComponent(".ssh/authorized_keys")
+        let old = Discovery.restrictedLines("ssh-mldsa44-ed25519@openssh.com AA+/= herdr-phone-example\necdsa-sha2-nistp384 BB+/= herdr-phone-example")
+        try (old.joined(separator: "\n") + "\n").write(to: ak, atomically: true, encoding: .utf8)
+        let input = Discovery.restrictedLines("ssh-mldsa44-ed25519@openssh.com AA+/= kelpie-Kyle's iPhone\necdsa-sha2-nistp384 BB+/= kelpie-Kyle's iPhone\nssh-ed25519 CC kelpie-Kyle's iPhone").joined(separator: "\n") + "\n"
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/sh")
+        p.arguments = ["-c", Discovery.authorizeScript]
+        p.environment = ["HOME": home.path, "PATH": "/usr/bin:/bin", "HERDR_HOST_KEY_FILE": "/nonexistent"]
+        let stdin = Pipe(), stdout = Pipe()
+        p.standardInput = stdin
+        p.standardOutput = stdout
+        try p.run()
+        stdin.fileHandleForWriting.write(Data(input.utf8))
+        try stdin.fileHandleForWriting.close()
+        p.waitUntilExit()
+        let out = String(decoding: stdout.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        #expect(Discovery.facts(out)["added"] == "1", "only the key that wasn't there yet")
+        let lines = try String(contentsOf: ak, encoding: .utf8).split(separator: "\n").map(String.init)
+        #expect(lines.count == 3)
+        #expect(Array(lines.prefix(2)) == old, "the old lines are untouched")
+        #expect(lines[2].hasSuffix("ssh-ed25519 CC kelpie-Kyle's iPhone"))
+    }
 }
 #endif
 

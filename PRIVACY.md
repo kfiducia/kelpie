@@ -1,6 +1,6 @@
 # Kelpie privacy policy
 
-Last updated: 2026-12-16
+Last updated: 2026-12-19
 
 Kelpie is an iPhone and iPad app for the coding agents you run in Herdr on your own computers.
 It is made by one person, Kyle Fiducia, and has no accounts, no ads, no analytics and no
@@ -15,6 +15,12 @@ tracking.
   a key inside the phone's Secure Enclave that needs Face ID, and is decrypted in the app's
   memory only while signing in.
 - **Machine names and addresses** you add are stored on your phone only.
+- **The camera.** Kelpie uses the camera only to read the pairing code a machine shows when you
+  add it. Images never leave the phone, and nothing is recorded or kept. The pairing code itself
+  is used once, to add that machine, and is not stored.
+- **A small troubleshooting file** records when Approve was refused: the shape of the prompt on
+  screen, with its letters and digits masked. It stays on your phone, is left out of backups and
+  is cleared when you remove a machine or make a new key.
 
 ## Notifications
 
@@ -33,8 +39,12 @@ nothing else.
   question or a note), which picks its buttons; a grouping label made of the machine's name
   and the terminal's number (for example `studio.t7`), which keeps one agent's notifications
   together; and the counts shown in a Live Activity (agents needing you, working, done).
+- **Machine codes:** so that a computer reported by two others is counted once, the counts come
+  to the relay labelled with a scrambled code (a one-way hash) for each computer, never its name.
+  The relay keeps them for about 10 minutes and doesn't send them on to Apple.
 - **Logs:** the relay keeps short logs of its own outcomes (for example "sent" or "rate
-  limited"), with no tokens, message contents, device names or IP addresses. Your IP address
+  limited", and the counts a summed Live Activity was sent), with no tokens, message
+  contents, device names or IP addresses. Your IP address
   is kept only in a short-lived rate-limit counter that deletes itself when idle.
 
 ## Apple

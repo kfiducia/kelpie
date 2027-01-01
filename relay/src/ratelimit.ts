@@ -18,6 +18,23 @@ export function ensureHitsTable(sql: SqlStorage): void {
  * Durable Object: no other request can interleave between the check and the insert.
  */
 export function take(sql: SqlStorage, bucket: string, limits: Limit[], now: number): Taken {
+  return takeAll(sql, [[bucket, limits]], now);
+}
+
+/**
+ * One hit in every bucket, only if every bucket's limits allow it (all or nothing): e.g. a
+ * token's own budget and the device-wide one. Synchronous, so atomic inside a Durable Object.
+ */
+export function takeAll(sql: SqlStorage, buckets: [string, Limit[]][], now: number): Taken {
+  let retryAfterMs = 0;
+  for (const [bucket, limits] of buckets) retryAfterMs = Math.max(retryAfterMs, wait(sql, bucket, limits, now));
+  if (retryAfterMs > 0) return { ok: false, retryAfterS: Math.max(1, Math.ceil(retryAfterMs / 1000)) };
+  for (const [bucket] of buckets) sql.exec("INSERT INTO hits (bucket, at) VALUES (?, ?)", bucket, now);
+  return { ok: true };
+}
+
+/** How long until `bucket` allows one more hit (0: now). Drops hits older than its longest window. */
+function wait(sql: SqlStorage, bucket: string, limits: Limit[], now: number): number {
   const longest = Math.max(...limits.map((l) => l.windowMs));
   sql.exec("DELETE FROM hits WHERE bucket = ? AND at <= ?", bucket, now - longest);
   let retryAfterMs = 0;
@@ -32,9 +49,7 @@ export function take(sql: SqlStorage, bucket: string, limits: Limit[], now: numb
       retryAfterMs = Math.max(retryAfterMs, row.at + limit.windowMs - now);
     }
   }
-  if (retryAfterMs > 0) return { ok: false, retryAfterS: Math.max(1, Math.ceil(retryAfterMs / 1000)) };
-  sql.exec("INSERT INTO hits (bucket, at) VALUES (?, ?)", bucket, now);
-  return { ok: true };
+  return retryAfterMs;
 }
 
 /** Drops hits older than `olderThanMs`; returns how many remain. */

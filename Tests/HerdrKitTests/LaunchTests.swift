@@ -34,6 +34,20 @@ import Testing
         #expect(tilde["line"]?.string?.hasPrefix(#"cd "$HOME"'/my code' && "#) == true)
     }
 
+    @Test func aDriveLetterPathMeansWindows() {
+        #expect(Launch.isWindowsPath(#"C:\Users\k"#))
+        #expect(Launch.isWindowsPath(" d:/code"))
+        for path in ["", "~", "/Users/k", "c:", "~\\code", "a/b:c"] { #expect(!Launch.isWindowsPath(path)) }
+    }
+
+    @Test func aShellInASpaceStartsInItsFolder() {
+        let space = Launch.Space(id: "s1", name: "github", folder: "/Users/k/github", tabs: 1)
+        let p = Launch.runParams(.shell, folder: "/Users/k/github", space: space)
+        #expect(p["line"] == .string(Launch.line(.shell, folder: "/Users/k/github")))
+        #expect(p["cwd"] == .string("/Users/k/github"))
+        #expect(p["labels"]?["herdr.space"] == .string("s1"))
+    }
+
     @Test func aStartIsTaggedSoItCanBeFoundLater() throws {
         let space = Launch.Space(id: "sp1", name: "", folder: "/x", tabs: 0)
         let tagged = Launch.runParams(.claude, folder: "/x", space: space, launch: "L1")

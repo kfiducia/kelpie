@@ -236,7 +236,10 @@ public actor FramedClient: CoreCalling {
 
     // MARK: - Answering (see Answer.swift)
 
-    public func claim(_ asked: Asked) -> Bool { answered.insert(asked).inserted }
+    public func claim(_ asked: Asked) -> Bool {
+        guard !answered.contains(where: { $0.overlaps(asked) }) else { return false }
+        return answered.insert(asked).inserted
+    }
     public func release(_ asked: Asked) { answered.remove(asked) }
 
     // MARK: - Reading

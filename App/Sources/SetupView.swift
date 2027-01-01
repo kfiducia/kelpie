@@ -9,9 +9,19 @@ struct SetupView: View {
     @State private var user = ""
     @State private var port = "22"
     @State private var confirmingReset = false
+    @State private var tryingDemo = false
 
     var body: some View {
         Form {
+            if !model.isDemo {
+                Section {
+                    Button { tryingDemo = true } label: { Label("Try the demo", systemImage: "play.circle") }
+                        .accessibilityIdentifier("try-demo")
+                } footer: {
+                    Text("No Herdr machine to hand? The demo runs the whole app on made-up agents. Nothing connects, and nothing it shows is real.")
+                }
+            }
+
             Section {
                 if let line = model.publicKeyLine {
                     Text(line)
@@ -20,7 +30,7 @@ struct SetupView: View {
                         .lineLimit(4)
                     ShareLink(item: line) { Label("Share key", systemImage: "square.and.arrow.up") }
                     Button {
-                        UIPasteboard.general.string = authorizeCommand(line)
+                        UIPasteboard.general.string = Discovery.authorizeCommand(line)
                     } label: {
                         Label("Copy command for the Mac", systemImage: "doc.on.doc")
                     }
@@ -81,13 +91,6 @@ struct SetupView: View {
             }
         }
         .navigationTitle("Add a machine")
-    }
-
-    /// Appends each of the phone's keys to authorized_keys, every one restricted to hc connect.
-    private func authorizeCommand(_ lines: String) -> String {
-        lines.split(separator: "\n").map { line in
-            let restricted = "restrict,command=\"exec $SHELL -lc 'exec hc connect'\" " + line
-            return "echo '\(restricted.replacingOccurrences(of: "'", with: "'\\''"))' >> ~/.ssh/authorized_keys"
-        }.joined(separator: "\n")
+        .tryDemoDialog(isPresented: $tryingDemo)
     }
 }

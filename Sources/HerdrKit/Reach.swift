@@ -45,6 +45,17 @@ public enum Reach {
 
     /// The machine a mirrored terminal's core reaches it through: the first part of
     /// `sixteen/t5` (or of `sixteen/twenty7/t5`). Nil for the core's own terminals.
+    /// A failed `machine.list` that won't change by asking again: the core doesn't have it (an
+    /// older core, JSON-RPC method-not-found -32601) or refuses this phone it (`denied`), as
+    /// `Unlink.discoverFailure` reads `rpc.discover`. Anything else (busy, a timeout, a dropped
+    /// line) may pass: ask again later.
+    public static func machineListUnsupported(_ error: Error) -> Bool {
+        switch error as? RPCError {
+        case .server(-32601, _, _), .server(_, _, "denied"): true
+        default: false
+        }
+    }
+
     public static func firstHop(_ address: String) -> String? {
         guard let slash = address.firstIndex(of: "/") else { return nil }
         return String(address[..<slash])

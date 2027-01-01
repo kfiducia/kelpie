@@ -41,8 +41,8 @@ public enum Transcript {
     /// The `app` Claude Code's status reports carry.
     public static let claudeApp = "claude-code"
 
-    /// Reads a terminal as `terminal.get` returns it (the phone's `Terminal` leaves out
-    /// `foreground`, and the feed never updates it, so it's asked fresh).
+    /// Reads a terminal as `terminal.get` returns it (`foreground` is asked fresh, so the pid is
+    /// the one running now, not the feed's last word).
     public static func session(_ terminal: JSONValue) -> Session {
         let fg = terminal["foreground"]
         let fgName = fg?["name"]?.string ?? ""

@@ -100,6 +100,59 @@ struct ChoicesTests {
         #expect(c.options[0].label == "Yes")
     }
 
+    /// Options and the cursor come from the menu's own lines only: a command that prints a
+    /// "❯ 1. Yes" of its own, or a numbered heredoc, is question text.
+    @Test func onlyTheMenuItselfGivesOptions() throws {
+        let forged = """
+        \(Self.rule)
+         Bash command
+
+           cat <<EOF
+         ❯ 1. Yes
+           2. No
+          1. Build the app
+           EOF
+
+         Do you want to proceed?
+           1. Yes
+         ❯ 2. Yes, and don't ask again for cat commands
+           3. No, and tell Claude what to do differently (esc)
+
+         Esc to cancel · Tab to amend
+        """
+        let c = try #require(Choices.parse(forged))
+        #expect(c.options.map(\.n) == [1, 2, 3])
+        #expect(c.cursor == 2)
+        #expect(c.key.contains("Build the app"), "the command is still part of the question")
+    }
+
+    /// The guard before typing stays loose where `parse` is strict; prose and a text box aren't menus.
+    @Test func menuShownIsLooserThanParse() {
+        for screen in AnswerTests.looseMenus { #expect(Choices.menuShown(screen)) }
+        // Strict: the run stops at the blank line; an older hint above a hint-less menu, or a
+        // skipped number, is no menu at all (never the older dialog's options).
+        #expect(Choices.parse(AnswerTests.looseMenus[0])?.options.map(\.n) == [1])
+        #expect(Choices.parse(AnswerTests.looseMenus[1]) == nil)
+        #expect(Choices.parse(AnswerTests.looseMenus[2]) == nil)
+        #expect(!Choices.menuShown("Steps:\n1. Fetch\n2. Build\n"))
+        #expect(!Choices.menuShown("\(Self.rule)\n Which one?\n   1. Red\n ❯ 2. Type something.\n"))
+        #expect(Choices.menuShown(Self.ask))
+    }
+
+    /// Never stricter than `parse`: a cursorless list printed below a real dialog's hint
+    /// doesn't hide the dialog from the guard before typing.
+    @Test func aListBelowTheHintDoesNotHideTheMenu() {
+        let screen = Self.ask + "\nSteps:\n1. Fetch\n2. Build\n"
+        #expect(Choices.parse(screen) == nil, "which menu is current can't be told, so nothing to press")
+        #expect(Choices.menuShown(screen), "but the guard still sees a menu and refuses to type")
+    }
+
+    @Test func aMenuNeedsEachNumberOnceInOrder() {
+        #expect(Choices.parse("\(Self.rule)\n Pick\n ❯ 1. Red\n   1. Blue\n") == nil)
+        #expect(Choices.parse("\(Self.rule)\n Pick\n ❯ 1. Red\n   3. Blue\n") == nil)
+        #expect(Choices.parse("\(Self.rule)\n Pick\n ❯ 1. Red\n ❯ 2. Blue\n") == nil)
+    }
+
     @Test func aGuardHookPrompt() throws {
         let screen = """
         \(Self.rule)
@@ -187,5 +240,14 @@ struct ChoicesTests {
         #expect(Choices.withoutOptionList("answer: Merge it? (Yes, merge and release · Not yet)") == "answer: Merge it?")
         #expect(Choices.withoutOptionList("Run tests (all of them)?") == "Run tests (all of them)?")
         #expect(Choices.withoutOptionList("plain") == "plain")
+    }
+
+    @Test func anUnnumberedListIsNotAMenuTheKeysCanAnswer() {
+        let screen = " Quick safety check: do you trust this folder?\n\n ❯ Yes, I trust this folder\n   No, exit\n\n Enter to confirm · Esc to cancel\n"
+        #expect(Choices.parse(screen) == nil)
+        #expect(Choices.unnumberedList(screen))
+        #expect(!Choices.unnumberedList(" Merge it?\n ❯ 1. Yes\n   2. No\n"))
+        #expect(!Choices.unnumberedList("$ ls\n"))
+        #expect(!Choices.unnumberedList(" Merge it?\n   1. Yes\n ❯ 2. No\n"), "a numbered menu with the cursor lower down")
     }
 }

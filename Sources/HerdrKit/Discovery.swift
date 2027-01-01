@@ -28,17 +28,62 @@ public enum Discovery {
         return Array(Set(fresh)).sorted()
     }
 
+    /// The options in front of every key line this phone has enrolled: no PTY or forwarding, and
+    /// the only thing the key can run is `hc connect`. One constant for every path that writes
+    /// one (through a core, by hand, and the pairing helper), so they stay byte-identical.
+    public static let forcedCommandPrefix = "restrict,command=\"exec $SHELL -lc 'exec hc connect'\" "
+
+    /// One public key line (`type base64 comment`) as an authorized_keys line that can only run
+    /// `hc connect`.
+    public static func restrictedLine(_ line: String) -> String { forcedCommandPrefix + line }
+
     /// The phone's public keys as authorized_keys lines that can only run `hc connect`.
     public static func restrictedLines(_ lines: String) -> [String] {
-        lines.split(separator: "\n").map { "restrict,command=\"exec $SHELL -lc 'exec hc connect'\" " + $0 }
+        lines.split(separator: "\n").map { restrictedLine(String($0)) }
+    }
+
+    /// The shell command a person pastes on the Mac to add the phone's keys by hand: one
+    /// `echo '<line>' >> ~/.ssh/authorized_keys` per key, each line single-quoted.
+    public static func authorizeCommand(_ lines: String) -> String {
+        restrictedLines(lines).map { line in
+            "echo '\(line.replacingOccurrences(of: "'", with: "'\\''"))' >> ~/.ssh/authorized_keys"
+        }.joined(separator: "\n")
     }
 
     /// Adds the lines on stdin to authorized_keys (only those missing), then reports the login
-    /// name and the ed25519 host key. Never removes or rewrites a line.
+    /// name and the ed25519 host key. Never removes or rewrites a line. A key counts as already
+    /// there when its type and base64 appear on any line, whatever that line's options or comment
+    /// (the comment changed from herdr-phone-<phone> to kelpie-<phone>).
+    ///
+    /// It holds `~/.ssh/.kelpie-lock.d` while it edits, the lock `kelpie-pair` takes (a directory:
+    /// macOS has no `flock(1)`), so a pairing that rewrites the file can't lose its line. A lock
+    /// is stale when its `pid` file names a process that is gone, or after 10 s of waiting on the
+    /// same holder; it is cleared only if it still names that holder, and released only by its
+    /// own holder. Anything but a directory at the lock's path is refused at once.
     public static let authorizeScript = """
     set -e
     umask 077
     mkdir -p "$HOME/.ssh"
+    lock="$HOME/.ssh/.kelpie-lock.d"
+    waited=0
+    seen=""
+    until mkdir "$lock" 2>/dev/null; do
+      if [ -L "$lock" ] || { [ -e "$lock" ] && [ ! -d "$lock" ]; }; then echo "$lock isn't a directory; remove it by hand" >&2; exit 4; fi
+      p=$(cat "$lock/pid" 2>/dev/null || :)
+      if [ "$p" != "$seen" ]; then seen=$p; waited=0; fi
+      if { [ -n "$p" ] && ! kill -0 "$p" 2>/dev/null; } || [ "$waited" -ge 10 ]; then
+        if [ "$(cat "$lock/pid" 2>/dev/null || :)" = "$p" ]; then
+          rm -f "$lock/pid"
+          rmdir "$lock" 2>/dev/null || [ -z "$(ls -A "$lock" 2>/dev/null | grep -vx pid)" ] || { echo "can't clear $lock; remove it by hand" >&2; exit 4; }
+        fi
+        waited=0
+        continue
+      fi
+      sleep 1
+      waited=$((waited+1))
+    done
+    trap '[ "$(cat "$lock/pid" 2>/dev/null || :)" != "$$" ] || { rm -f "$lock/pid"; rmdir "$lock" 2>/dev/null || :; }' EXIT
+    echo $$ > "$lock/pid"
     ak="$HOME/.ssh/authorized_keys"
     if [ -L "$ak" ]; then echo "authorized_keys is a symlink; add the key by hand" >&2; exit 3; fi
     touch "$ak"
@@ -47,7 +92,9 @@ public enum Discovery {
     added=0
     while IFS= read -r l; do
       [ -n "$l" ] || continue
-      grep -qxF -- "$l" "$ak" || { printf '%s\\n' "$l" >> "$ak"; added=$((added+1)); }
+      k=$(printf '%s\\n' "$l" | sed -nE 's#^(.*[ "])?((ssh|ecdsa|sk)-[A-Za-z0-9@.-]+ [A-Za-z0-9+/=]+).*$#\\2#p')
+      if [ -n "$k" ]; then grep -v '^[[:space:]]*#' "$ak" | grep -qF -- "$k" && continue; else grep -qxF -- "$l" "$ak" && continue; fi
+      printf '%s\\n' "$l" >> "$ak"; added=$((added+1))
     done
     chmod 600 "$ak"
     echo "user=$(id -un)"

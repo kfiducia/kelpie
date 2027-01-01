@@ -1,0 +1,323 @@
+{
+  "about": "Pairing code v1 and confirmation-code vectors shared by the phone and kelpie-pair. Generated keys and documentation addresses only (RFC 5737, RFC 3849, example.ts.net).",
+  "comments": [
+    {
+      "comment": "kelpie-zoesiphone",
+      "deviceName": "Zoë's iPhone"
+    },
+    {
+      "comment": "kelpie-zoesiphone",
+      "deviceName": "zoësiphone"
+    },
+    {
+      "comment": "kelpie-bjornstrasse",
+      "deviceName": "Bjørn Straße"
+    },
+    {
+      "comment": "kelpie-iphone-15.pro_max",
+      "deviceName": "iphone-15.pro_max"
+    },
+    {
+      "comment": "kelpie-phone",
+      "deviceName": ""
+    },
+    {
+      "comment": "kelpie-phone",
+      "deviceName": "手机"
+    }
+  ],
+  "invalid": [
+    {
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6WyJ3b3JrYmVuY2guZXhhbXBsZS50cy5uZXQiLCIxOTIuMC4yLjEwIiwiMjAwMTpkYjg6OjEwIl0sImV4cCI6MTc5NzYwNDMyMCwiaGsiOiJlY2RzYS1zaGEyLW5pc3RwMjU2IEFBQUFFMlZqWkhOaExYTm9ZVEl0Ym1semRIQXlOVFlBQUFBSWJtbHpkSEF5TlRZQUFBQkJCUDFwelNKcVQvODBSMzc0dHJOSGdySmNFakd0WG9nNHlsYURyT1lLaTMwRlV4WFJXM0VyUnBaRVBzREJYN21IcXF4SGJLRVh3cVBqMUVyM0V3NGVvSG89IiwiaWQiOiJRWDZUNkNlcHd1UU5PSHR3TkRBekVBIiwia3QiOiJzc2gtZWQyNTUxOSIsIm4iOiJ3b3JrYmVuY2giLCJwb3J0IjoyMiwic2VlZCI6IjNwU1pReGI5M1FlRGZPZzVwd2l3WkZlV3IyYzJVZEFXMmxDRUtZV0NGVTgiLCJ1c2VyIjoicGVyc29uIiwidiI6MX0",
+      "error": "invalid:hk",
+      "rule": "P-256 host key"
+    },
+    {
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6WyJ3b3JrYmVuY2guZXhhbXBsZS50cy5uZXQiLCIxOTIuMC4yLjEwIiwiMjAwMTpkYjg6OjEwIl0sImV4cCI6MTc5NzYwNDMyMCwiaGsiOiJzc2gtcnNhIEFBQUFDM056YUMxbFpESTFOVEU1QUFBQUlDK1l1VTBsbE1Ha2RNMHNrbFN3b0tHNWprWDZtREN1UU04Y2hscnpzRGREIiwiaWQiOiJRWDZUNkNlcHd1UU5PSHR3TkRBekVBIiwia3QiOiJzc2gtZWQyNTUxOSIsIm4iOiJ3b3JrYmVuY2giLCJwb3J0IjoyMiwic2VlZCI6IjNwU1pReGI5M1FlRGZPZzVwd2l3WkZlV3IyYzJVZEFXMmxDRUtZV0NGVTgiLCJ1c2VyIjoicGVyc29uIiwidiI6MX0",
+      "error": "invalid:hk",
+      "rule": "RSA host key type"
+    },
+    {
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6WyJ3b3JrYmVuY2guZXhhbXBsZS50cy5uZXQiLCIxOTIuMC4yLjEwIiwiMjAwMTpkYjg6OjEwIl0sImV4cCI6MTc5NzYwNDMyMCwiaGsiOiJlY2RzYS1zaGEyLW5pc3RwMzg0IEFBQUFDM056YUMxbFpESTFOVEU1QUFBQUlDK1l1VTBsbE1Ha2RNMHNrbFN3b0tHNWprWDZtREN1UU04Y2hscnpzRGREIiwiaWQiOiJRWDZUNkNlcHd1UU5PSHR3TkRBekVBIiwia3QiOiJzc2gtZWQyNTUxOSIsIm4iOiJ3b3JrYmVuY2giLCJwb3J0IjoyMiwic2VlZCI6IjNwU1pReGI5M1FlRGZPZzVwd2l3WkZlV3IyYzJVZEFXMmxDRUtZV0NGVTgiLCJ1c2VyIjoicGVyc29uIiwidiI6MX0",
+      "error": "invalid:hk",
+      "rule": "host key blob of another type"
+    },
+    {
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6WyJ3b3JrYmVuY2guZXhhbXBsZS50cy5uZXQiLCIxOTIuMC4yLjEwIiwiMjAwMTpkYjg6OjEwIl0sImV4cCI6MTc5NzYwNDMyMCwiaGsiOiJBQUFBQzNOemFDMWxaREkxTlRFNUFBQUFJQytZdVUwbGxNR2tkTTBza2xTd29LRzVqa1g2bURDdVFNOGNobHJ6c0RkRCIsImlkIjoiUVg2VDZDZXB3dVFOT0h0d05EQXpFQSIsImt0Ijoic3NoLWVkMjU1MTkiLCJuIjoid29ya2JlbmNoIiwicG9ydCI6MjIsInNlZWQiOiIzcFNaUXhiOTNRZURmT2c1cHdpd1pGZVdyMmMyVWRBVzJsQ0VLWVdDRlU4IiwidXNlciI6InBlcnNvbiIsInYiOjF9",
+      "error": "invalid:hk",
+      "rule": "host key without its type"
+    },
+    {
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6WyJ3b3JrYmVuY2ggZXhhbXBsZSJdLCJleHAiOjE3OTc2MDQzMjAsImhrIjoic3NoLWVkMjU1MTkgQUFBQUMzTnphQzFsWkRJMU5URTVBQUFBSUMrWXVVMGxsTUdrZE0wc2tsU3dvS0c1amtYNm1EQ3VRTThjaGxyenNEZEQiLCJpZCI6IlFYNlQ2Q2Vwd3VRTk9IdHdOREF6RUEiLCJrdCI6InNzaC1lZDI1NTE5IiwibiI6IndvcmtiZW5jaCIsInBvcnQiOjIyLCJzZWVkIjoiM3BTWlF4YjkzUWVEZk9nNXB3aXdaRmVXcjJjMlVkQVcybENFS1lXQ0ZVOCIsInVzZXIiOiJwZXJzb24iLCJ2IjoxfQ",
+      "error": "invalid:addrs",
+      "rule": "address with a space"
+    },
+    {
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6WyIxOTIuMC4yLjEwICJdLCJleHAiOjE3OTc2MDQzMjAsImhrIjoic3NoLWVkMjU1MTkgQUFBQUMzTnphQzFsWkRJMU5URTVBQUFBSUMrWXVVMGxsTUdrZE0wc2tsU3dvS0c1amtYNm1EQ3VRTThjaGxyenNEZEQiLCJpZCI6IlFYNlQ2Q2Vwd3VRTk9IdHdOREF6RUEiLCJrdCI6InNzaC1lZDI1NTE5IiwibiI6IndvcmtiZW5jaCIsInBvcnQiOjIyLCJzZWVkIjoiM3BTWlF4YjkzUWVEZk9nNXB3aXdaRmVXcjJjMlVkQVcybENFS1lXQ0ZVOCIsInVzZXIiOiJwZXJzb24iLCJ2IjoxfQ",
+      "error": "invalid:addrs",
+      "rule": "address with a trailing space"
+    },
+    {
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6WyItb1Byb3h5Q29tbWFuZD14Il0sImV4cCI6MTc5NzYwNDMyMCwiaGsiOiJzc2gtZWQyNTUxOSBBQUFBQzNOemFDMWxaREkxTlRFNUFBQUFJQytZdVUwbGxNR2tkTTBza2xTd29LRzVqa1g2bURDdVFNOGNobHJ6c0RkRCIsImlkIjoiUVg2VDZDZXB3dVFOT0h0d05EQXpFQSIsImt0Ijoic3NoLWVkMjU1MTkiLCJuIjoid29ya2JlbmNoIiwicG9ydCI6MjIsInNlZWQiOiIzcFNaUXhiOTNRZURmT2c1cHdpd1pGZVdyMmMyVWRBVzJsQ0VLWVdDRlU4IiwidXNlciI6InBlcnNvbiIsInYiOjF9",
+      "error": "invalid:addrs",
+      "rule": "address with a leading -"
+    },
+    {
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6WyJhO2IiXSwiZXhwIjoxNzk3NjA0MzIwLCJoayI6InNzaC1lZDI1NTE5IEFBQUFDM056YUMxbFpESTFOVEU1QUFBQUlDK1l1VTBsbE1Ha2RNMHNrbFN3b0tHNWprWDZtREN1UU04Y2hscnpzRGREIiwiaWQiOiJRWDZUNkNlcHd1UU5PSHR3TkRBekVBIiwia3QiOiJzc2gtZWQyNTUxOSIsIm4iOiJ3b3JrYmVuY2giLCJwb3J0IjoyMiwic2VlZCI6IjNwU1pReGI5M1FlRGZPZzVwd2l3WkZlV3IyYzJVZEFXMmxDRUtZV0NGVTgiLCJ1c2VyIjoicGVyc29uIiwidiI6MX0",
+      "error": "invalid:addrs",
+      "rule": "address with a shell character"
+    },
+    {
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6WyIxOTIuMC4yLjEwIiwid29ya2JlbmNoLmRlbW8uaW52YWxpZCJdLCJleHAiOjE3OTc2MDQzMjAsImhrIjoic3NoLWVkMjU1MTkgQUFBQUMzTnphQzFsWkRJMU5URTVBQUFBSUMrWXVVMGxsTUdrZE0wc2tsU3dvS0c1amtYNm1EQ3VRTThjaGxyenNEZEQiLCJpZCI6IlFYNlQ2Q2Vwd3VRTk9IdHdOREF6RUEiLCJrdCI6InNzaC1lZDI1NTE5IiwibiI6IndvcmtiZW5jaCIsInBvcnQiOjIyLCJzZWVkIjoiM3BTWlF4YjkzUWVEZk9nNXB3aXdaRmVXcjJjMlVkQVcybENFS1lXQ0ZVOCIsInVzZXIiOiJwZXJzb24iLCJ2IjoxfQ",
+      "error": "demoAddress",
+      "rule": "demo address"
+    },
+    {
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6WyJTdHVkaW8uRGVtby5JbnZhbGlkLiJdLCJleHAiOjE3OTc2MDQzMjAsImhrIjoic3NoLWVkMjU1MTkgQUFBQUMzTnphQzFsWkRJMU5URTVBQUFBSUMrWXVVMGxsTUdrZE0wc2tsU3dvS0c1amtYNm1EQ3VRTThjaGxyenNEZEQiLCJpZCI6IlFYNlQ2Q2Vwd3VRTk9IdHdOREF6RUEiLCJrdCI6InNzaC1lZDI1NTE5IiwibiI6IndvcmtiZW5jaCIsInBvcnQiOjIyLCJzZWVkIjoiM3BTWlF4YjkzUWVEZk9nNXB3aXdaRmVXcjJjMlVkQVcybENFS1lXQ0ZVOCIsInVzZXIiOiJwZXJzb24iLCJ2IjoxfQ",
+      "error": "demoAddress",
+      "rule": "demo address, any case, trailing dot"
+    },
+    {
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6W10sImV4cCI6MTc5NzYwNDMyMCwiaGsiOiJzc2gtZWQyNTUxOSBBQUFBQzNOemFDMWxaREkxTlRFNUFBQUFJQytZdVUwbGxNR2tkTTBza2xTd29LRzVqa1g2bURDdVFNOGNobHJ6c0RkRCIsImlkIjoiUVg2VDZDZXB3dVFOT0h0d05EQXpFQSIsImt0Ijoic3NoLWVkMjU1MTkiLCJuIjoid29ya2JlbmNoIiwicG9ydCI6MjIsInNlZWQiOiIzcFNaUXhiOTNRZURmT2c1cHdpd1pGZVdyMmMyVWRBVzJsQ0VLWVdDRlU4IiwidXNlciI6InBlcnNvbiIsInYiOjF9",
+      "error": "invalid:addrs",
+      "rule": "no addresses"
+    },
+    {
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6WyIxOTIuMC4yLjEiLCIxOTIuMC4yLjIiLCIxOTIuMC4yLjMiLCIxOTIuMC4yLjQiLCIxOTIuMC4yLjUiXSwiZXhwIjoxNzk3NjA0MzIwLCJoayI6InNzaC1lZDI1NTE5IEFBQUFDM056YUMxbFpESTFOVEU1QUFBQUlDK1l1VTBsbE1Ha2RNMHNrbFN3b0tHNWprWDZtREN1UU04Y2hscnpzRGREIiwiaWQiOiJRWDZUNkNlcHd1UU5PSHR3TkRBekVBIiwia3QiOiJzc2gtZWQyNTUxOSIsIm4iOiJ3b3JrYmVuY2giLCJwb3J0IjoyMiwic2VlZCI6IjNwU1pReGI5M1FlRGZPZzVwd2l3WkZlV3IyYzJVZEFXMmxDRUtZV0NGVTgiLCJ1c2VyIjoicGVyc29uIiwidiI6MX0",
+      "error": "invalid:addrs",
+      "rule": "five addresses"
+    },
+    {
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6WyJ3b3JrYmVuY2guZXhhbXBsZS50cy5uZXQiLCIxOTIuMC4yLjEwIiwiMjAwMTpkYjg6OjEwIl0sImV4cCI6MTc5NzYwNDMyMCwiaGsiOiJzc2gtZWQyNTUxOSBBQUFBQzNOemFDMWxaREkxTlRFNUFBQUFJQytZdVUwbGxNR2tkTTBza2xTd29LRzVqa1g2bURDdVFNOGNobHJ6c0RkRCIsImlkIjoiUVg2VDZDZXB3dVFOT0h0d05EQXpFQSIsImt0Ijoic3NoLWVkMjU1MTkiLCJuIjoid29ya2JlbmNoIiwicG9ydCI6MCwic2VlZCI6IjNwU1pReGI5M1FlRGZPZzVwd2l3WkZlV3IyYzJVZEFXMmxDRUtZV0NGVTgiLCJ1c2VyIjoicGVyc29uIiwidiI6MX0",
+      "error": "invalid:port",
+      "rule": "port 0"
+    },
+    {
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6WyJ3b3JrYmVuY2guZXhhbXBsZS50cy5uZXQiLCIxOTIuMC4yLjEwIiwiMjAwMTpkYjg6OjEwIl0sImV4cCI6MTc5NzYwNDMyMCwiaGsiOiJzc2gtZWQyNTUxOSBBQUFBQzNOemFDMWxaREkxTlRFNUFBQUFJQytZdVUwbGxNR2tkTTBza2xTd29LRzVqa1g2bURDdVFNOGNobHJ6c0RkRCIsImlkIjoiUVg2VDZDZXB3dVFOT0h0d05EQXpFQSIsImt0Ijoic3NoLWVkMjU1MTkiLCJuIjoid29ya2JlbmNoIiwicG9ydCI6NjU1MzYsInNlZWQiOiIzcFNaUXhiOTNRZURmT2c1cHdpd1pGZVdyMmMyVWRBVzJsQ0VLWVdDRlU4IiwidXNlciI6InBlcnNvbiIsInYiOjF9",
+      "error": "invalid:port",
+      "rule": "port 65536"
+    },
+    {
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6WyJ3b3JrYmVuY2guZXhhbXBsZS50cy5uZXQiLCIxOTIuMC4yLjEwIiwiMjAwMTpkYjg6OjEwIl0sImV4cCI6MTc5NzYwNDMyMCwiaGsiOiJzc2gtZWQyNTUxOSBBQUFBQzNOemFDMWxaREkxTlRFNUFBQUFJQytZdVUwbGxNR2tkTTBza2xTd29LRzVqa1g2bURDdVFNOGNobHJ6c0RkRCIsImlkIjoiUVg2VDZDZXB3dVFOT0h0d05EQXpFQSIsImt0Ijoic3NoLWVkMjU1MTkiLCJuIjoid29ya2JlbmNoIiwicG9ydCI6IjIyIiwic2VlZCI6IjNwU1pReGI5M1FlRGZPZzVwd2l3WkZlV3IyYzJVZEFXMmxDRUtZV0NGVTgiLCJ1c2VyIjoicGVyc29uIiwidiI6MX0",
+      "error": "invalid:port",
+      "rule": "port as a string"
+    },
+    {
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6WyJ3b3JrYmVuY2guZXhhbXBsZS50cy5uZXQiLCIxOTIuMC4yLjEwIiwiMjAwMTpkYjg6OjEwIl0sImV4cCI6MTc5NzYwNDMyMCwiaGsiOiJzc2gtZWQyNTUxOSBBQUFBQzNOemFDMWxaREkxTlRFNUFBQUFJQytZdVUwbGxNR2tkTTBza2xTd29LRzVqa1g2bURDdVFNOGNobHJ6c0RkRCIsImlkIjoiUVg2VDZDZXB3dVFOT0h0d05EQXpFQSIsImt0Ijoic3NoLWVkMjU1MTkiLCJuIjoid29ya2JlbmNoIiwicG9ydCI6MjIsInNlZWQiOiIzcFNaUXhiOTNRZURmT2c1cHdpd1pGZVdyMmMyVWRBVzJsQ0VLWVdDRlU4IiwidXNlciI6IjFwZXJzb24iLCJ2IjoxfQ",
+      "error": "invalid:user",
+      "rule": "user starting with a digit"
+    },
+    {
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6WyJ3b3JrYmVuY2guZXhhbXBsZS50cy5uZXQiLCIxOTIuMC4yLjEwIiwiMjAwMTpkYjg6OjEwIl0sImV4cCI6MTc5NzYwNDMyMCwiaGsiOiJzc2gtZWQyNTUxOSBBQUFBQzNOemFDMWxaREkxTlRFNUFBQUFJQytZdVUwbGxNR2tkTTBza2xTd29LRzVqa1g2bURDdVFNOGNobHJ6c0RkRCIsImlkIjoiUVg2VDZDZXB3dVFOT0h0d05EQXpFQSIsImt0Ijoic3NoLWVkMjU1MTkiLCJuIjoid29ya2JlbmNoIiwicG9ydCI6MjIsInNlZWQiOiIzcFNaUXhiOTNRZURmT2c1cHdpd1pGZVdyMmMyVWRBVzJsQ0VLWVdDRlU4IiwidXNlciI6ImEgcGVyc29uIiwidiI6MX0",
+      "error": "invalid:user",
+      "rule": "user with a space"
+    },
+    {
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6WyJ3b3JrYmVuY2guZXhhbXBsZS50cy5uZXQiLCIxOTIuMC4yLjEwIiwiMjAwMTpkYjg6OjEwIl0sImV4cCI6MTc5NzYwNDMyMCwiaGsiOiJzc2gtZWQyNTUxOSBBQUFBQzNOemFDMWxaREkxTlRFNUFBQUFJQytZdVUwbGxNR2tkTTBza2xTd29LRzVqa1g2bURDdVFNOGNobHJ6c0RkRCIsImlkIjoiUVg2VDZDZXB3dVFOT0h0d05EQXpFQSIsImt0Ijoic3NoLWVkMjU1MTkiLCJuIjoid29ya2JlbmNoIiwicG9ydCI6MjIsInNlZWQiOiIzcFNaUXhiOTNRZURmT2c1cHdpd1pGZVdyMmMyVWRBVzJsQ0VLWVdDRlU4IiwidXNlciI6ImFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsInYiOjF9",
+      "error": "invalid:user",
+      "rule": "user too long"
+    },
+    {
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6WyJ3b3JrYmVuY2guZXhhbXBsZS50cy5uZXQiLCIxOTIuMC4yLjEwIiwiMjAwMTpkYjg6OjEwIl0sImV4cCI6MTc5NzYwNDMyMCwiaGsiOiJzc2gtZWQyNTUxOSBBQUFBQzNOemFDMWxaREkxTlRFNUFBQUFJQytZdVUwbGxNR2tkTTBza2xTd29LRzVqa1g2bURDdVFNOGNobHJ6c0RkRCIsImlkIjoiUVg2VDZDZXB3dVFOT0h0d05EQXpFQSIsImt0Ijoic3NoLWVkMjU1MTkiLCJuIjoid29ya2JlbmNoIiwicG9ydCI6MjIsInNlZWQiOiJCd2NIQndjSEJ3Y0hCd2NIQndjSEJ3Y0hCd2NIQndjSEJ3Y0hCd2NIQnciLCJ1c2VyIjoicGVyc29uIiwidiI6MX0",
+      "error": "invalid:seed",
+      "rule": "short seed"
+    },
+    {
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6WyJ3b3JrYmVuY2guZXhhbXBsZS50cy5uZXQiLCIxOTIuMC4yLjEwIiwiMjAwMTpkYjg6OjEwIl0sImV4cCI6MTc5NzYwNDMyMCwiaGsiOiJzc2gtZWQyNTUxOSBBQUFBQzNOemFDMWxaREkxTlRFNUFBQUFJQytZdVUwbGxNR2tkTTBza2xTd29LRzVqa1g2bURDdVFNOGNobHJ6c0RkRCIsImlkIjoiUVg2VDZDZXB3dVFOT0h0d05EQXpFQSIsImt0Ijoic3NoLWVkMjU1MTkiLCJuIjoid29ya2JlbmNoIiwicG9ydCI6MjIsInNlZWQiOiJCd2NIQndjSEJ3Y0hCd2NIQndjSEJ3Y0hCd2NIQndjSEJ3Y0hCd2NIQndjPSIsInVzZXIiOiJwZXJzb24iLCJ2IjoxfQ",
+      "error": "invalid:seed",
+      "rule": "seed with padding"
+    },
+    {
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6WyJ3b3JrYmVuY2guZXhhbXBsZS50cy5uZXQiLCIxOTIuMC4yLjEwIiwiMjAwMTpkYjg6OjEwIl0sImhrIjoic3NoLWVkMjU1MTkgQUFBQUMzTnphQzFsWkRJMU5URTVBQUFBSUMrWXVVMGxsTUdrZE0wc2tsU3dvS0c1amtYNm1EQ3VRTThjaGxyenNEZEQiLCJpZCI6IlFYNlQ2Q2Vwd3VRTk9IdHdOREF6RUEiLCJrdCI6InNzaC1lZDI1NTE5IiwibiI6IndvcmtiZW5jaCIsInBvcnQiOjIyLCJzZWVkIjoiM3BTWlF4YjkzUWVEZk9nNXB3aXdaRmVXcjJjMlVkQVcybENFS1lXQ0ZVOCIsInVzZXIiOiJwZXJzb24iLCJ2IjoxfQ",
+      "error": "missing:exp",
+      "rule": "missing exp"
+    },
+    {
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6WyJ3b3JrYmVuY2guZXhhbXBsZS50cy5uZXQiLCIxOTIuMC4yLjEwIiwiMjAwMTpkYjg6OjEwIl0sImV4cCI6MTc5NzYwNDMyMCwiaWQiOiJRWDZUNkNlcHd1UU5PSHR3TkRBekVBIiwia3QiOiJzc2gtZWQyNTUxOSIsIm4iOiJ3b3JrYmVuY2giLCJwb3J0IjoyMiwic2VlZCI6IjNwU1pReGI5M1FlRGZPZzVwd2l3WkZlV3IyYzJVZEFXMmxDRUtZV0NGVTgiLCJ1c2VyIjoicGVyc29uIiwidiI6MX0",
+      "error": "missing:hk",
+      "rule": "missing hk"
+    },
+    {
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6WyJ3b3JrYmVuY2guZXhhbXBsZS50cy5uZXQiLCIxOTIuMC4yLjEwIiwiMjAwMTpkYjg6OjEwIl0sImV4cCI6InNvb24iLCJoayI6InNzaC1lZDI1NTE5IEFBQUFDM056YUMxbFpESTFOVEU1QUFBQUlDK1l1VTBsbE1Ha2RNMHNrbFN3b0tHNWprWDZtREN1UU04Y2hscnpzRGREIiwiaWQiOiJRWDZUNkNlcHd1UU5PSHR3TkRBekVBIiwia3QiOiJzc2gtZWQyNTUxOSIsIm4iOiJ3b3JrYmVuY2giLCJwb3J0IjoyMiwic2VlZCI6IjNwU1pReGI5M1FlRGZPZzVwd2l3WkZlV3IyYzJVZEFXMmxDRUtZV0NGVTgiLCJ1c2VyIjoicGVyc29uIiwidiI6MX0",
+      "error": "invalid:exp",
+      "rule": "exp not a number"
+    },
+    {
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6WyJ3b3JrYmVuY2guZXhhbXBsZS50cy5uZXQiLCIxOTIuMC4yLjEwIiwiMjAwMTpkYjg6OjEwIl0sImV4cCI6MTc5NzYwNDMyMCwiaGsiOiJzc2gtZWQyNTUxOSBBQUFBQzNOemFDMWxaREkxTlRFNUFBQUFJQytZdVUwbGxNR2tkTTBza2xTd29LRzVqa1g2bURDdVFNOGNobHJ6c0RkRCIsImlkIjoiUVg2VDZDZXB3dVFOT0h0d05EQXpFQSIsImt0IjoiZWNkc2Etc2hhMi1uaXN0cDI1NiIsIm4iOiJ3b3JrYmVuY2giLCJwb3J0IjoyMiwic2VlZCI6IjNwU1pReGI5M1FlRGZPZzVwd2l3WkZlV3IyYzJVZEFXMmxDRUtZV0NGVTgiLCJ1c2VyIjoicGVyc29uIiwidiI6MX0",
+      "error": "invalid:kt",
+      "rule": "bootstrap key type P-256"
+    },
+    {
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6WyJ3b3JrYmVuY2guZXhhbXBsZS50cy5uZXQiLCIxOTIuMC4yLjEwIiwiMjAwMTpkYjg6OjEwIl0sImV4cCI6MTc5NzYwNDMyMCwiaGsiOiJzc2gtZWQyNTUxOSBBQUFBQzNOemFDMWxaREkxTlRFNUFBQUFJQytZdVUwbGxNR2tkTTBza2xTd29LRzVqa1g2bURDdVFNOGNobHJ6c0RkRCIsImlkIjoiUVg2VDZDZXB3dVFOT0h0d05EQXpFQSIsImt0Ijoic3NoLW1sZHNhNDQtZWQyNTUxOUBvcGVuc3NoLmNvbSIsIm4iOiJ3b3JrYmVuY2giLCJwb3J0IjoyMiwic2VlZCI6IjNwU1pReGI5M1FlRGZPZzVwd2l3WkZlV3IyYzJVZEFXMmxDRUtZV0NGVTgiLCJ1c2VyIjoicGVyc29uIiwidiI6MX0",
+      "error": "invalid:kt",
+      "rule": "bootstrap key type hybrid (not in v1)"
+    },
+    {
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6WyJ3b3JrYmVuY2guZXhhbXBsZS50cy5uZXQiLCIxOTIuMC4yLjEwIiwiMjAwMTpkYjg6OjEwIl0sImV4cCI6MTc5NzYwNDMyMCwiaGsiOiJzc2gtZWQyNTUxOSBBQUFBQzNOemFDMWxaREkxTlRFNUFBQUFJQytZdVUwbGxNR2tkTTBza2xTd29LRzVqa1g2bURDdVFNOGNobHJ6c0RkRCIsImlkIjoidVZ4djJCQ3h4RnNWWGg3Z0RjVEd6Iiwia3QiOiJzc2gtZWQyNTUxOSIsIm4iOiJ3b3JrYmVuY2giLCJwb3J0IjoyMiwic2VlZCI6IjNwU1pReGI5M1FlRGZPZzVwd2l3WkZlV3IyYzJVZEFXMmxDRUtZV0NGVTgiLCJ1c2VyIjoicGVyc29uIiwidiI6MX0",
+      "error": "invalid:id",
+      "rule": "id too short"
+    },
+    {
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6WyJ3b3JrYmVuY2guZXhhbXBsZS50cy5uZXQiLCIxOTIuMC4yLjEwIiwiMjAwMTpkYjg6OjEwIl0sImV4cCI6MTc5NzYwNDMyMCwiaGsiOiJzc2gtZWQyNTUxOSBBQUFBQzNOemFDMWxaREkxTlRFNUFBQUFJQytZdVUwbGxNR2tkTTBza2xTd29LRzVqa1g2bURDdVFNOGNobHJ6c0RkRCIsImlkIjoiZXdMYU1IY1pBRjRTcTNtS1d2Q3JqKyIsImt0Ijoic3NoLWVkMjU1MTkiLCJuIjoid29ya2JlbmNoIiwicG9ydCI6MjIsInNlZWQiOiIzcFNaUXhiOTNRZURmT2c1cHdpd1pGZVdyMmMyVWRBVzJsQ0VLWVdDRlU4IiwidXNlciI6InBlcnNvbiIsInYiOjF9",
+      "error": "invalid:id",
+      "rule": "id with a non-base64url character"
+    },
+    {
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6WyJ3b3JrYmVuY2guZXhhbXBsZS50cy5uZXQiLCIxOTIuMC4yLjEwIiwiMjAwMTpkYjg6OjEwIl0sImV4cCI6MTc5NzYwNDMyMCwiaGsiOiJzc2gtZWQyNTUxOSBBQUFBQzNOemFDMWxaREkxTlRFNUFBQUFJQytZdVUwbGxNR2tkTTBza2xTd29LRzVqa1g2bURDdVFNOGNobHJ6c0RkRCIsImlkIjoiUVg2VDZDZXB3dVFOT0h0d05EQXpFQSIsImt0Ijoic3NoLWVkMjU1MTkiLCJuIjoid29ya2JlbmNoXHUwMDFiWzJKIiwicG9ydCI6MjIsInNlZWQiOiIzcFNaUXhiOTNRZURmT2c1cHdpd1pGZVdyMmMyVWRBVzJsQ0VLWVdDRlU4IiwidXNlciI6InBlcnNvbiIsInYiOjF9",
+      "error": "invalid:n",
+      "rule": "name with ESC"
+    },
+    {
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6WyJ3b3JrYmVuY2guZXhhbXBsZS50cy5uZXQiLCIxOTIuMC4yLjEwIiwiMjAwMTpkYjg6OjEwIl0sImV4cCI6MTc5NzYwNDMyMCwiaGsiOiJzc2gtZWQyNTUxOSBBQUFBQzNOemFDMWxaREkxTlRFNUFBQUFJQytZdVUwbGxNR2tkTTBza2xTd29LRzVqa1g2bURDdVFNOGNobHJ6c0RkRCIsImlkIjoiUVg2VDZDZXB3dVFOT0h0d05EQXpFQSIsImt0Ijoic3NoLWVkMjU1MTkiLCJuIjoid29ya2JlbmNo4oCuIiwicG9ydCI6MjIsInNlZWQiOiIzcFNaUXhiOTNRZURmT2c1cHdpd1pGZVdyMmMyVWRBVzJsQ0VLWVdDRlU4IiwidXNlciI6InBlcnNvbiIsInYiOjF9",
+      "error": "invalid:n",
+      "rule": "name with a bidi override"
+    },
+    {
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6WyJ3b3JrYmVuY2guZXhhbXBsZS50cy5uZXQiLCIxOTIuMC4yLjEwIiwiMjAwMTpkYjg6OjEwIl0sImV4cCI6MTc5NzYwNDMyMCwiaGsiOiJzc2gtZWQyNTUxOSBBQUFBQzNOemFDMWxaREkxTlRFNUFBQUFJQytZdVUwbGxNR2tkTTBza2xTd29LRzVqa1g2bURDdVFNOGNobHJ6c0RkRCIsImlkIjoiUVg2VDZDZXB3dVFOT0h0d05EQXpFQSIsImt0Ijoic3NoLWVkMjU1MTkiLCJuIjoibW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW0iLCJwb3J0IjoyMiwic2VlZCI6IjNwU1pReGI5M1FlRGZPZzVwd2l3WkZlV3IyYzJVZEFXMmxDRUtZV0NGVTgiLCJ1c2VyIjoicGVyc29uIiwidiI6MX0",
+      "error": "invalid:n",
+      "rule": "name too long"
+    },
+    {
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6WyJ3b3JrYmVuY2guZXhhbXBsZS50cy5uZXQiLCIxOTIuMC4yLjEwIiwiMjAwMTpkYjg6OjEwIl0sImV4cCI6MTc5NzYwNDMyMCwiaGsiOiJzc2gtZWQyNTUxOSBBQUFBQzNOemFDMWxaREkxTlRFNUFBQUFJQytZdVUwbGxNR2tkTTBza2xTd29LRzVqa1g2bURDdVFNOGNobHJ6c0RkRCIsImlkIjoiUVg2VDZDZXB3dVFOT0h0d05EQXpFQSIsImt0Ijoic3NoLWVkMjU1MTkiLCJuIjoid29ya2JlbmNoIiwicG9ydCI6MjIsInNlZWQiOiIzcFNaUXhiOTNRZURmT2c1cHdpd1pGZVdyMmMyVWRBVzJsQ0VLWVdDRlU4IiwidXNlciI6InBlcnNvbiIsInYiOjEsIngiOjF9",
+      "error": "unknownKey",
+      "rule": "unknown key"
+    },
+    {
+      "code": "KELPIE-PAIR:2:eyJhZGRycyI6WyJ3b3JrYmVuY2guZXhhbXBsZS50cy5uZXQiLCIxOTIuMC4yLjEwIiwiMjAwMTpkYjg6OjEwIl0sImV4cCI6MTc5NzYwNDMyMCwiaGsiOiJzc2gtZWQyNTUxOSBBQUFBQzNOemFDMWxaREkxTlRFNUFBQUFJQytZdVUwbGxNR2tkTTBza2xTd29LRzVqa1g2bURDdVFNOGNobHJ6c0RkRCIsImlkIjoiUVg2VDZDZXB3dVFOT0h0d05EQXpFQSIsImt0Ijoic3NoLWVkMjU1MTkiLCJuIjoid29ya2JlbmNoIiwicG9ydCI6MjIsInNlZWQiOiIzcFNaUXhiOTNRZURmT2c1cHdpd1pGZVdyMmMyVWRBVzJsQ0VLWVdDRlU4IiwidXNlciI6InBlcnNvbiIsInYiOjF9",
+      "error": "unsupportedVersion",
+      "rule": "unknown version in the prefix"
+    },
+    {
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6WyJ3b3JrYmVuY2guZXhhbXBsZS50cy5uZXQiLCIxOTIuMC4yLjEwIiwiMjAwMTpkYjg6OjEwIl0sImV4cCI6MTc5NzYwNDMyMCwiaGsiOiJzc2gtZWQyNTUxOSBBQUFBQzNOemFDMWxaREkxTlRFNUFBQUFJQytZdVUwbGxNR2tkTTBza2xTd29LRzVqa1g2bURDdVFNOGNobHJ6c0RkRCIsImlkIjoiUVg2VDZDZXB3dVFOT0h0d05EQXpFQSIsImt0Ijoic3NoLWVkMjU1MTkiLCJuIjoid29ya2JlbmNoIiwicG9ydCI6MjIsInNlZWQiOiIzcFNaUXhiOTNRZURmT2c1cHdpd1pGZVdyMmMyVWRBVzJsQ0VLWVdDRlU4IiwidXNlciI6InBlcnNvbiIsInYiOjJ9",
+      "error": "unsupportedVersion",
+      "rule": "unknown version in the JSON"
+    },
+    {
+      "code": "kelpie://pair?c=KELPIE-PAIR:1:eyJhZGRycyI6WyJ3b3JrYmVuY2guZXhhbXBsZS50cy5uZXQiLCIxOTIuMC4yLjEwIiwiMjAwMTpkYjg6OjEwIl0sImV4cCI6MTc5NzYwNDMyMCwiaGsiOiJzc2gtZWQyNTUxOSBBQUFBQzNOemFDMWxaREkxTlRFNUFBQUFJQytZdVUwbGxNR2tkTTBza2xTd29LRzVqa1g2bURDdVFNOGNobHJ6c0RkRCIsImlkIjoiUVg2VDZDZXB3dVFOT0h0d05EQXpFQSIsImt0Ijoic3NoLWVkMjU1MTkiLCJuIjoid29ya2JlbmNoIiwicG9ydCI6MjIsInNlZWQiOiIzcFNaUXhiOTNRZURmT2c1cHdpd1pGZVdyMmMyVWRBVzJsQ0VLWVdDRlU4IiwidXNlciI6InBlcnNvbiIsInYiOjF9",
+      "error": "notACode",
+      "rule": "URL form"
+    },
+    {
+      "code": "https://example.com/KELPIE-PAIR:1:eyJhZGRycyI6WyJ3b3JrYmVuY2guZXhhbXBsZS50cy5uZXQiLCIxOTIuMC4yLjEwIiwiMjAwMTpkYjg6OjEwIl0sImV4cCI6MTc5NzYwNDMyMCwiaGsiOiJzc2gtZWQyNTUxOSBBQUFBQzNOemFDMWxaREkxTlRFNUFBQUFJQytZdVUwbGxNR2tkTTBza2xTd29LRzVqa1g2bURDdVFNOGNobHJ6c0RkRCIsImlkIjoiUVg2VDZDZXB3dVFOT0h0d05EQXpFQSIsImt0Ijoic3NoLWVkMjU1MTkiLCJuIjoid29ya2JlbmNoIiwicG9ydCI6MjIsInNlZWQiOiIzcFNaUXhiOTNRZURmT2c1cHdpd1pGZVdyMmMyVWRBVzJsQ0VLWVdDRlU4IiwidXNlciI6InBlcnNvbiIsInYiOjF9",
+      "error": "notACode",
+      "rule": "https URL form"
+    },
+    {
+      "code": "kelpie-pair:1:eyjhzgrycyi6wyj3b3jrymvuy2guzxhhbxbszs50cy5uzxqilcixotiumc4yljewiiwimjawmtpkyjg6ojewil0simv4cci6mtc5nzywndmymcwiagsioijzc2gtzwqyntuxosbbqufbqznoemfdmwxarekxtlrfnufbqufjqytzdvuwbgxnr2tkttbza2xtd29lrzvqa1g2burddvfnognobhj6c0rkrcisimlkijoiuvg2vdzdzxb3dvfot0h0d05eqxpfqsisimt0ijoic3nolwvkmju1mtkilcjuijoid29ya2jlbmnoiiwicg9ydci6mjisinnlzwqioiizcfnauxhiotnrzurmt2c1chdpd1pgzvdymmmyvwrbvzjsq0vlwvddrlu4iiwidxnlcii6inblcnnvbiisinyiojf9",
+      "error": "notACode",
+      "rule": "lowercase prefix"
+    },
+    {
+      "code": "WIFI:S:example;T:WPA;P:secret;;",
+      "error": "notACode",
+      "rule": "another QR"
+    },
+    {
+      "code": "",
+      "error": "notACode",
+      "rule": "empty"
+    },
+    {
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6WyJ3b3JrYmVuY2guZXhhbXBsZS50cy5uZXQiLCIxOTIuMC4yLjEwIiwiMjAwMTpkYjg6OjEwIl0sImV4cCI6MTc5NzYwNDMyMCwiaGsiOiJzc2gtZWQyNTUxOSBBQUFBQzNOemFDMWxaREkxTlRFNUFBQUFJQytZdVUwbGxNR2tkTTBza2xTd29LRzVqa1g2bURDdVFNOGNobHJ6c0RkRCIsImlkIjoiUVg2VDZDZXB3dVFOT0h0d05EQXpFQSIsImt0Ijoic3NoLWVkMjU1MTkiLCJuIjoid29ya2JlbmNoIiwicG9ydCI6MjIsInNlZWQiOiIzcFNaUXhiOTNRZURmT2c1cHdpd1pGZVdyMmMyVWRBVzJsQ0VLWVdDRlU4IiwidXNlciI6InBlcnNvbiIsInYiOjF9==",
+      "error": "malformed",
+      "rule": "padding"
+    },
+    {
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6WyIxOTguNTEuMTAwLjciXSwiZXhwIjoxNzk3NjA0MzIwLCJoayI6ImVjZHNhLXNoYTItbmlzdHAzODQgQUFBQUUyVmpaSE5oTFhOb1lUSXRibWx6ZEhBek9EUUFBQUFJYm1semRIQXpPRFFBQUFCaEJIZVNCeXNjeDdWSkpJdkVabzdWK0VzajR6djRXcHRZSjFyTi9OeHhuSjBKNkVFVVpscU5Fd2xHcVBvVE5WcWZGQWduUTlTUGMxMW1xUXpDU1BzcHExUTJCWVJzNFFFZ2dtNGVEUFBxMktBQ2hVWEoxKzE2emFYTHF5bkJpL0VFVGc9PSIsImlkIjoiejJSeE9rYnZwTmZUeEk2ajkwT3VxQSIsImt0Ijoic3NoLWVkMjU1MTkiLCJuIjoiWm/DqydzIFwiTWFjXCIgbWluaSIsInBvcnQiOjIyMjIsInNlZWQiOiJEVnFmUWI0eTZlbEViMGpCaDhkeE9JOUpRRXJ2SFplZk9GN1ZTM1RJTDFzIiwidXNlciI6IkEuUGVyc29uXzEiLCJ2IjoxfQ",
+      "error": "malformed",
+      "rule": "standard base64 alphabet"
+    },
+    {
+      "code": "KELPIE-PAIR:1:WzFd",
+      "error": "malformed",
+      "rule": "JSON array"
+    },
+    {
+      "code": "KELPIE-PAIR:1:ewogICJhZGRycyIgOiBbCiAgICAid29ya2JlbmNoLmV4YW1wbGUudHMubmV0IiwKICAgICIxOTIuMC4yLjEwIiwKICAgICIyMDAxOmRiODo6MTAiCiAgXSwKICAiZXhwIiA6IDE3OTc2MDQzMjAsCiAgImhrIiA6ICJzc2gtZWQyNTUxOSBBQUFBQzNOemFDMWxaREkxTlRFNUFBQUFJQytZdVUwbGxNR2tkTTBza2xTd29LRzVqa1g2bURDdVFNOGNobHJ6c0RkRCIsCiAgImlkIiA6ICJRWDZUNkNlcHd1UU5PSHR3TkRBekVBIiwKICAia3QiIDogInNzaC1lZDI1NTE5IiwKICAibiIgOiAid29ya2JlbmNoIiwKICAicG9ydCIgOiAyMiwKICAic2VlZCIgOiAiM3BTWlF4YjkzUWVEZk9nNXB3aXdaRmVXcjJjMlVkQVcybENFS1lXQ0ZVOCIsCiAgInVzZXIiIDogInBlcnNvbiIsCiAgInYiIDogMQp9",
+      "error": "notCanonical",
+      "rule": "JSON with whitespace"
+    },
+    {
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6WyJ3b3JrYmVuY2guZXhhbXBsZS50cy5uZXQiLCIxOTIuMC4yLjEwIiwiMjAwMTpkYjg6OjEwIl0sImV4cCI6OTIyMzM3MjAzNjg1NDc3NTgwNywiaGsiOiJzc2gtZWQyNTUxOSBBQUFBQzNOemFDMWxaREkxTlRFNUFBQUFJQytZdVUwbGxNR2tkTTBza2xTd29LRzVqa1g2bURDdVFNOGNobHJ6c0RkRCIsImlkIjoiUVg2VDZDZXB3dVFOT0h0d05EQXpFQSIsImt0Ijoic3NoLWVkMjU1MTkiLCJuIjoid29ya2JlbmNoIiwicG9ydCI6MjIsInNlZWQiOiIzcFNaUXhiOTNRZURmT2c1cHdpd1pGZVdyMmMyVWRBVzJsQ0VLWVdDRlU4IiwidXNlciI6InBlcnNvbiIsInYiOjF9",
+      "error": "invalid:exp",
+      "rule": "exp of Int.max (overflows any skew arithmetic)"
+    },
+    {
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6WyJ3b3JrYmVuY2guZXhhbXBsZS50cy5uZXQiLCIxOTIuMC4yLjEwIiwiMjAwMTpkYjg6OjEwIl0sImV4cCI6MTA5OTUxMTYyNzc3NiwiaGsiOiJzc2gtZWQyNTUxOSBBQUFBQzNOemFDMWxaREkxTlRFNUFBQUFJQytZdVUwbGxNR2tkTTBza2xTd29LRzVqa1g2bURDdVFNOGNobHJ6c0RkRCIsImlkIjoiUVg2VDZDZXB3dVFOT0h0d05EQXpFQSIsImt0Ijoic3NoLWVkMjU1MTkiLCJuIjoid29ya2JlbmNoIiwicG9ydCI6MjIsInNlZWQiOiIzcFNaUXhiOTNRZURmT2c1cHdpd1pGZVdyMmMyVWRBVzJsQ0VLWVdDRlU4IiwidXNlciI6InBlcnNvbiIsInYiOjF9",
+      "error": "invalid:exp",
+      "rule": "exp at 2^40, far past any real code"
+    }
+  ],
+  "sas": [
+    {
+      "code": 639289,
+      "display": "639 289",
+      "hk": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIC+YuU0llMGkdM0sklSwoKG5jkX6mDCuQM8chlrzsDdD",
+      "id": "suXYBOB2NX1htDYqFWHXrw",
+      "nonce": "h1lK1xuMiIUPilow5J5SAQ",
+      "offer": "KELPIE-PAIR-OFFER 1\r\nname Zoë's iPhone\r\nkey ssh-mldsa44-ed25519@openssh.com AAAAH3NzaC1tbGRzYTQ0LWVkMjU1MTlAb3BlbnNzaC5jb20AAAVA41BEi/VDiHIKJoVWm7GT/dEI5EKuco609hG3Fh8tjfdqGHR0Et2Q7/8eXQm+tA5cDRvly9+8vKpvaFC7g+erKdKkdUaQaTk6lTcAoIyjqUMJVuDTW8GZ7Udhp3dEr3lxGOaHHiayFR/n/hvKZtJbddRtYLEyzvlZpNeArEV1JDQrWNgIcXTSudUHbboz6JNCVMDxfFevuGmXJZZfVTdBJJQyzwzevy1eBByK3KtiwF+tRi1KIBKRay0pUOrvBTrAJtTB8TMyK6JPMg7iM+pOg2oQTxvkWMTgoA+WH0Cf0A8TpfRasZm4ww4UamalR+pFcqJanmOzRIzzYcrkysCyO4BN59nEcdNnBA9H1E4PN2zNc4xYa2VimEn58fPNjxwWck3VjAjSWB27mr6w9wD6uFI83HY5qrq0OZILp9O8h1UqkMksShdQKKrBbVIkBklgstYNpEFqWx87S6u7QouTQG/cRt392gbzH1sLiRWQ35ALblrgGX9uuIVRC7ctzP0a19hRa6Nt/S5ZNXkG6+4jBQit05Kg78wg3Lt9d77ZyR4YKEvJnE0lvNPdLuRXAPJey9mc0ZHbbJLcZmiKtueg1KSmYnvxA2+c4+jhTtY5EJs9Ey+Ki7LFMQ6dpmM/rSZX69peWKtKCMQWSe90XnA0tcYuJDZP/r3UZLce7TgEX/6GVXSTQBirmUe4mZVyxs+pCqY5SKV01WJKcDQaXvVeb6S0BRErg3v5qr50EZGyNj5FowKO5NBSiaPG/BVumR2mVi/jqc8Z0LTea/mbRAb4jemMRWb9uWdDyi9+MzSjl77caimpQ/VKYutQ0jyRdhQqYFY7OmLde7Pv0w+2w9guXr4FdTgWDxXjztQNysospG9UdOGR0hHhdExtcfga70Rib3d9vsyx6Tz2fXoSWZr5P7VHfmjWgv6dpniEAst7pQ/6VCuug2WxKHnJsmJ27cEh0JW9RnjiLjLnLei/LN5P5wwQMM/JaRLDW8Z0R+f9OQntcuR9n//YiMpkG/UdTlA8+TW2+jOkV8nFoCHUuMGATCADMibGEO3qgLzzUO81z9LVqEU6f7vAas1eW2b0h30lZaDs33hJ5DqpDDhdE8vXyCSfHTJwT8+7RJAQXNbMymwta30SnBmi+EGu/ic4mrd+cRDpB2H/6Zgbkx3vujYeFgRzobNfElY/98inXeZQ9UKagEYYDs7QEFhtz2C+VKJXRiqgKt4bZDsqsChnRsGDlNxQGfPc8jRwsBKOwTtjs5xOsqnP7xvAy1U0ioGYbNXVgKnQakTzrsykL7EM9SxMDl40UmcEI8Gf10YC7CfyQIoT3tShIv/0ENfXOycu68ogAdZ+gTQf7f/NHwF2gkdlYjFaq/D+v443VPvO/EuKxm8Moa30ZikrPI0pkMXwQikt2CrA4zCWye2GBPf6Cuy+D0JNLgGMg1YR7T+iqGJqUjVgMnksFTPZcu1N5e/JOLhia+Qm6yviKsQpgSR5Q6QbTJjVetYmfVMzXoNa+rfnhcmv7FsIisZZG/BYSDDRumW7ZbdN7rBf72twsMNCq1AiMDyJ4yVKGHgDx6dBO2iEy2Mz/k7U8tAcvCnLUR4J/Zf+dt4Ct/FdQNq2GNzTmnZIWeaut1JS+c05zrSkvQv87ban63f6RNNQYJdelsmVtGNFIlog1cjpWvqHjuKtVI2LnGTe+XfzfFAedRV6rze1dco2Hvowut1apEDB02SzCJ7LxtD8zhMu6fwjJGFNGZjEJkBrfssud07tUKza0HvGmBpkd3NquPMPmASq7qZSDL4H kelpie-zoesiphone\r\nkey ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBMe+8L0oI3KcMtqRjEZqBl57Yiqd4zhm+JElwRAzK9djXsbJMc4iJXDBdU8NgvmC8zpHf13ow4Zb14pSFZwpgDvEOb5cpdokxJMQsl3FF4DeiXxghkl595utEcIPq/IgVA== kelpie-zoesiphone\r\nend\r\n",
+      "offerKeys": "ssh-mldsa44-ed25519@openssh.com AAAAH3NzaC1tbGRzYTQ0LWVkMjU1MTlAb3BlbnNzaC5jb20AAAVA41BEi/VDiHIKJoVWm7GT/dEI5EKuco609hG3Fh8tjfdqGHR0Et2Q7/8eXQm+tA5cDRvly9+8vKpvaFC7g+erKdKkdUaQaTk6lTcAoIyjqUMJVuDTW8GZ7Udhp3dEr3lxGOaHHiayFR/n/hvKZtJbddRtYLEyzvlZpNeArEV1JDQrWNgIcXTSudUHbboz6JNCVMDxfFevuGmXJZZfVTdBJJQyzwzevy1eBByK3KtiwF+tRi1KIBKRay0pUOrvBTrAJtTB8TMyK6JPMg7iM+pOg2oQTxvkWMTgoA+WH0Cf0A8TpfRasZm4ww4UamalR+pFcqJanmOzRIzzYcrkysCyO4BN59nEcdNnBA9H1E4PN2zNc4xYa2VimEn58fPNjxwWck3VjAjSWB27mr6w9wD6uFI83HY5qrq0OZILp9O8h1UqkMksShdQKKrBbVIkBklgstYNpEFqWx87S6u7QouTQG/cRt392gbzH1sLiRWQ35ALblrgGX9uuIVRC7ctzP0a19hRa6Nt/S5ZNXkG6+4jBQit05Kg78wg3Lt9d77ZyR4YKEvJnE0lvNPdLuRXAPJey9mc0ZHbbJLcZmiKtueg1KSmYnvxA2+c4+jhTtY5EJs9Ey+Ki7LFMQ6dpmM/rSZX69peWKtKCMQWSe90XnA0tcYuJDZP/r3UZLce7TgEX/6GVXSTQBirmUe4mZVyxs+pCqY5SKV01WJKcDQaXvVeb6S0BRErg3v5qr50EZGyNj5FowKO5NBSiaPG/BVumR2mVi/jqc8Z0LTea/mbRAb4jemMRWb9uWdDyi9+MzSjl77caimpQ/VKYutQ0jyRdhQqYFY7OmLde7Pv0w+2w9guXr4FdTgWDxXjztQNysospG9UdOGR0hHhdExtcfga70Rib3d9vsyx6Tz2fXoSWZr5P7VHfmjWgv6dpniEAst7pQ/6VCuug2WxKHnJsmJ27cEh0JW9RnjiLjLnLei/LN5P5wwQMM/JaRLDW8Z0R+f9OQntcuR9n//YiMpkG/UdTlA8+TW2+jOkV8nFoCHUuMGATCADMibGEO3qgLzzUO81z9LVqEU6f7vAas1eW2b0h30lZaDs33hJ5DqpDDhdE8vXyCSfHTJwT8+7RJAQXNbMymwta30SnBmi+EGu/ic4mrd+cRDpB2H/6Zgbkx3vujYeFgRzobNfElY/98inXeZQ9UKagEYYDs7QEFhtz2C+VKJXRiqgKt4bZDsqsChnRsGDlNxQGfPc8jRwsBKOwTtjs5xOsqnP7xvAy1U0ioGYbNXVgKnQakTzrsykL7EM9SxMDl40UmcEI8Gf10YC7CfyQIoT3tShIv/0ENfXOycu68ogAdZ+gTQf7f/NHwF2gkdlYjFaq/D+v443VPvO/EuKxm8Moa30ZikrPI0pkMXwQikt2CrA4zCWye2GBPf6Cuy+D0JNLgGMg1YR7T+iqGJqUjVgMnksFTPZcu1N5e/JOLhia+Qm6yviKsQpgSR5Q6QbTJjVetYmfVMzXoNa+rfnhcmv7FsIisZZG/BYSDDRumW7ZbdN7rBf72twsMNCq1AiMDyJ4yVKGHgDx6dBO2iEy2Mz/k7U8tAcvCnLUR4J/Zf+dt4Ct/FdQNq2GNzTmnZIWeaut1JS+c05zrSkvQv87ban63f6RNNQYJdelsmVtGNFIlog1cjpWvqHjuKtVI2LnGTe+XfzfFAedRV6rze1dco2Hvowut1apEDB02SzCJ7LxtD8zhMu6fwjJGFNGZjEJkBrfssud07tUKza0HvGmBpkd3NquPMPmASq7qZSDL4H kelpie-zoesiphone\necdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBMe+8L0oI3KcMtqRjEZqBl57Yiqd4zhm+JElwRAzK9djXsbJMc4iJXDBdU8NgvmC8zpHf13ow4Zb14pSFZwpgDvEOb5cpdokxJMQsl3FF4DeiXxghkl595utEcIPq/IgVA== kelpie-zoesiphone\n"
+    },
+    {
+      "code": 29381,
+      "display": "029 381",
+      "hk": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIC+YuU0llMGkdM0sklSwoKG5jkX6mDCuQM8chlrzsDdD",
+      "id": "lQamZ6AoKv96Oi6H8FRlmA",
+      "nonce": "zdvXKcvmOOLhBKluEOYodQ",
+      "offer": "KELPIE-PAIR-OFFER 1\r\nname iPhone\r\nkey ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBMe+8L0oI3KcMtqRjEZqBl57Yiqd4zhm+JElwRAzK9djXsbJMc4iJXDBdU8NgvmC8zpHf13ow4Zb14pSFZwpgDvEOb5cpdokxJMQsl3FF4DeiXxghkl595utEcIPq/IgVA== kelpie-iphone\r\nend\r\n",
+      "offerKeys": "ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBMe+8L0oI3KcMtqRjEZqBl57Yiqd4zhm+JElwRAzK9djXsbJMc4iJXDBdU8NgvmC8zpHf13ow4Zb14pSFZwpgDvEOb5cpdokxJMQsl3FF4DeiXxghkl595utEcIPq/IgVA== kelpie-iphone\n"
+    }
+  ],
+  "valid": [
+    {
+      "addrs": [
+        "workbench.example.ts.net",
+        "192.0.2.10",
+        "2001:db8::10"
+      ],
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6WyJ3b3JrYmVuY2guZXhhbXBsZS50cy5uZXQiLCIxOTIuMC4yLjEwIiwiMjAwMTpkYjg6OjEwIl0sImV4cCI6MTc5NzYwNDMyMCwiaGsiOiJzc2gtZWQyNTUxOSBBQUFBQzNOemFDMWxaREkxTlRFNUFBQUFJQytZdVUwbGxNR2tkTTBza2xTd29LRzVqa1g2bURDdVFNOGNobHJ6c0RkRCIsImlkIjoiUVg2VDZDZXB3dVFOT0h0d05EQXpFQSIsImt0Ijoic3NoLWVkMjU1MTkiLCJuIjoid29ya2JlbmNoIiwicG9ydCI6MjIsInNlZWQiOiIzcFNaUXhiOTNRZURmT2c1cHdpd1pGZVdyMmMyVWRBVzJsQ0VLWVdDRlU4IiwidXNlciI6InBlcnNvbiIsInYiOjF9",
+      "exp": 1797604320,
+      "hk": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIC+YuU0llMGkdM0sklSwoKG5jkX6mDCuQM8chlrzsDdD",
+      "id": "QX6T6CepwuQNOHtwNDAzEA",
+      "kt": "ssh-ed25519",
+      "n": "workbench",
+      "port": 22,
+      "seed": "3pSZQxb93QeDfOg5pwiwZFeWr2c2UdAW2lCEKYWCFU8",
+      "user": "person",
+      "v": 1
+    },
+    {
+      "addrs": [
+        "198.51.100.7"
+      ],
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6WyIxOTguNTEuMTAwLjciXSwiZXhwIjoxNzk3NjA0MzIwLCJoayI6ImVjZHNhLXNoYTItbmlzdHAzODQgQUFBQUUyVmpaSE5oTFhOb1lUSXRibWx6ZEhBek9EUUFBQUFJYm1semRIQXpPRFFBQUFCaEJIZVNCeXNjeDdWSkpJdkVabzdWK0VzajR6djRXcHRZSjFyTi9OeHhuSjBKNkVFVVpscU5Fd2xHcVBvVE5WcWZGQWduUTlTUGMxMW1xUXpDU1BzcHExUTJCWVJzNFFFZ2dtNGVEUFBxMktBQ2hVWEoxKzE2emFYTHF5bkJpL0VFVGc9PSIsImlkIjoiejJSeE9rYnZwTmZUeEk2ajkwT3VxQSIsImt0Ijoic3NoLWVkMjU1MTkiLCJuIjoiWm_DqydzIFwiTWFjXCIgbWluaSIsInBvcnQiOjIyMjIsInNlZWQiOiJEVnFmUWI0eTZlbEViMGpCaDhkeE9JOUpRRXJ2SFplZk9GN1ZTM1RJTDFzIiwidXNlciI6IkEuUGVyc29uXzEiLCJ2IjoxfQ",
+      "exp": 1797604320,
+      "hk": "ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBHeSByscx7VJJIvEZo7V+Esj4zv4WptYJ1rN/NxxnJ0J6EEUZlqNEwlGqPoTNVqfFAgnQ9SPc11mqQzCSPspq1Q2BYRs4QEggm4eDPPq2KAChUXJ1+16zaXLqynBi/EETg==",
+      "id": "z2RxOkbvpNfTxI6j90OuqA",
+      "kt": "ssh-ed25519",
+      "n": "Zoë's \"Mac\" mini",
+      "port": 2222,
+      "seed": "DVqfQb4y6elEb0jBh8dxOI9JQErvHZefOF7VS3TIL1s",
+      "user": "A.Person_1",
+      "v": 1
+    },
+    {
+      "addrs": [
+        "[2001:db8:1::7]",
+        "203.0.113.5",
+        "build-box.example.ts.net",
+        "192.0.2.77"
+      ],
+      "code": "KELPIE-PAIR:1:eyJhZGRycyI6WyJbMjAwMTpkYjg6MTo6N10iLCIyMDMuMC4xMTMuNSIsImJ1aWxkLWJveC5leGFtcGxlLnRzLm5ldCIsIjE5Mi4wLjIuNzciXSwiZXhwIjoxNzk3NjA0MzIwLCJoayI6ImVjZHNhLXNoYTItbmlzdHA1MjEgQUFBQUUyVmpaSE5oTFhOb1lUSXRibWx6ZEhBMU1qRUFBQUFJYm1semRIQTFNakVBQUFDRkJBQWhvTVUrd2YvSWZONW5vWFVzREpxQm9LNEVMZlRsQTd6bzVYK09BQnNtd3NuN0VBbDdJWEhSRDA3eWpRT2FMQTRFQ2pyODFNMkI0em9QUFZoeHcxT05Cd0Q0MXltNTVLYTBjYkpudHBQQnBjVmpCM2xtb2hRR2RMTXZNTllZbzV3b1U5YTJLenR2b09iT3dTRTRPYXVheGE4NUFlZjdIQTRDT2VNcGxBSElrVDFHeXc9PSIsImlkIjoiTEFaTGZuRWVSaVZpcE9VcTBKX2hMQSIsImt0Ijoic3NoLWVkMjU1MTkiLCJuIjoiYnVpbGQtYm94IiwicG9ydCI6NjU1MzUsInNlZWQiOiJPLWhuNzhrREJHLXVVS2lNTmNJbkpUVlhmMXBTV1dleC1NU18xQlpSX2FZIiwidXNlciI6Il9zdmMiLCJ2IjoxfQ",
+      "exp": 1797604320,
+      "hk": "ecdsa-sha2-nistp521 AAAAE2VjZHNhLXNoYTItbmlzdHA1MjEAAAAIbmlzdHA1MjEAAACFBAAhoMU+wf/IfN5noXUsDJqBoK4ELfTlA7zo5X+OABsmwsn7EAl7IXHRD07yjQOaLA4ECjr81M2B4zoPPVhxw1ONBwD41ym55Ka0cbJntpPBpcVjB3lmohQGdLMvMNYYo5woU9a2KztvoObOwSE4Oauaxa85Aef7HA4COeMplAHIkT1Gyw==",
+      "id": "LAZLfnEeRiVipOUq0J_hLA",
+      "kt": "ssh-ed25519",
+      "n": "build-box",
+      "port": 65535,
+      "seed": "O-hn78kDBG-uUKiMNcInJTVXf1pSWWex-MS_1BZR_aY",
+      "user": "_svc",
+      "v": 1
+    }
+  ]
+}

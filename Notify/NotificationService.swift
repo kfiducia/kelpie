@@ -13,6 +13,8 @@ final class NotificationService: UNNotificationServiceExtension {
     override func didReceive(_ request: UNNotificationRequest, withContentHandler contentHandler: @escaping (UNNotificationContent) -> Void) {
         handler = contentHandler
         fallback = request.content
+        // APNs reached this phone: noted first, even for one that can't be opened (`PushRepair`).
+        PushRepair.AlertLog().record(nowMs: UInt64(Date().timeIntervalSince1970 * 1000))
         guard let content = request.content.mutableCopy() as? UNMutableNotificationContent,
               let sealed = content.userInfo["h"] as? [String: Any],
               let message = try? PushSeal.open(sealed, decapsulate: { try NotifyKey.decapsulate($0, accessGroup: SharedKeychain.group) })

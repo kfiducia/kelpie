@@ -1,11 +1,11 @@
 import HerdrKit
 import SwiftUI
 
-/// The three counts' colours, as the list's dots: waiting orange, working blue, finished green.
+/// The three counts' colours, as the list: waiting orange, working green (as on the desktop), finished blue.
 enum GlanceColor {
     static let needsYou = Color.orange
-    static let working = Color.blue
-    static let done = Color.green
+    static let working = Color.green
+    static let done = Color.blue
 }
 
 /// "2 need you", "5 working", "1 done": one count with its word.

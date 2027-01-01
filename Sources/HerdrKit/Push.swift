@@ -67,9 +67,12 @@ public struct PushMessage: Codable, Equatable, Sendable {
     public var statusMs: UInt64?
     public var record: String?
     public var msg: String?
+    /// What the agent asked with herdr-ask, while it stands by it (its word is then "done"):
+    /// the Mac sends it so the widgets keep the agent as needing you. Older Macs leave it out.
+    public var ask: String?
 
     public init(core: String, terminal: String, title: String, body: String? = nil, state: String, kind: String? = nil,
-                turn: UInt64, statusMs: UInt64? = nil, record: String? = nil, msg: String? = nil) {
+                turn: UInt64, statusMs: UInt64? = nil, record: String? = nil, msg: String? = nil, ask: String? = nil) {
         self.core = core
         self.terminal = terminal
         self.title = title
@@ -80,10 +83,11 @@ public struct PushMessage: Codable, Equatable, Sendable {
         self.statusMs = statusMs
         self.record = record
         self.msg = msg
+        self.ask = ask
     }
 
     enum CodingKeys: String, CodingKey {
-        case core, terminal, title, body, state, kind, turn, record, msg
+        case core, terminal, title, body, state, kind, turn, record, msg, ask
         case statusMs = "status_ms"
     }
 
@@ -103,6 +107,8 @@ public struct PushMessage: Codable, Equatable, Sendable {
         statusMs = try c.decodeIfPresent(UInt64.self, forKey: .statusMs)
         record = try c.decodeIfPresent(String.self, forKey: .record)
         msg = try c.decodeIfPresent(String.self, forKey: .msg)
+        // Only the widgets use it: an unexpected shape drops the ask, never the push.
+        ask = (try? c.decodeIfPresent(String.self, forKey: .ask)) ?? nil
     }
 
     /// A note from a Mac (`herdr-app do notify`, `herdr-ask`), not an agent's state: nothing to
@@ -209,6 +215,14 @@ public enum PushRegistration {
     /// in the same write so the Macs don't push every alert to the phone twice.
     public static func register(_ record: DeviceRecord, deviceID: String, replacing: [String] = [], with client: some CoreCalling,
                                 on machine: String? = nil) async throws {
+        try await register(deviceID: deviceID, replacing: replacing, with: client, on: machine) { record }
+    }
+
+    /// The same, with the record built afresh for each attempt (after reading the document), so a
+    /// retry after a race writes what's current then, not what was current when it started (a
+    /// rotated relay token, say). `record` may throw to give up (the machine was removed meanwhile).
+    public static func register(deviceID: String, replacing: [String] = [], with client: some CoreCalling,
+                                on machine: String? = nil, record makeRecord: @Sendable () async throws -> DeviceRecord) async throws {
         for _ in 0..<3 {
             var params: [String: JSONValue] = ["name": .string(document)]
             if let machine { params["on"] = .string(machine) }
@@ -216,7 +230,7 @@ public enum PushRegistration {
             let version = current["version"]?.number ?? 0
             var devices: [String: JSONValue] = [:]
             if case .object(let existing)? = current["value"] { devices = existing }
-            let mine = try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(record))
+            let mine = try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(try await makeRecord()))
             // Unchanged apart from the timestamp: don't rewrite the document on every connect.
             let stale = replacing.filter { $0 != deviceID && devices[$0] != nil }
             for key in stale { devices[key] = nil }
@@ -231,11 +245,38 @@ public enum PushRegistration {
             do {
                 _ = try await client.call("doc.set", params)
                 return
-            } catch RPCError.server {
-                continue // someone else wrote it in between: read again
+            } catch RPCError.server(_, _, "conflict") {
+                continue // someone else wrote it in between: read again (any other error is thrown)
             }
         }
         throw RPCError.server(code: 0, message: "\(document) kept changing; not registered")
+    }
+
+    /// Takes this phone's records (`deviceIDs`: its current key and any older ones) out of the
+    /// devices document on a core (or, with `on`, on a machine that core reaches), so that machine
+    /// no longer knows where to push. Compare-and-set on the document version, retried on a race,
+    /// like `register`. Other phones' records stay. Returns whether anything was removed (nothing
+    /// to remove writes nothing).
+    @discardableResult
+    public static func unregister(deviceIDs: [String], with client: some CoreCalling, on machine: String? = nil) async throws -> Bool {
+        for _ in 0..<3 {
+            var params: [String: JSONValue] = ["name": .string(document)]
+            if let machine { params["on"] = .string(machine) }
+            let current = try await client.call("doc.get", params)
+            guard case .object(var devices)? = current["value"] else { return false }
+            let mine = deviceIDs.filter { devices[$0] != nil }
+            guard !mine.isEmpty else { return false }
+            for key in mine { devices[key] = nil }
+            params["value"] = .object(devices)
+            params["version"] = .number(current["version"]?.number ?? 0)
+            do {
+                _ = try await client.call("doc.set", params)
+                return true
+            } catch RPCError.server(_, _, "conflict") {
+                continue // someone else wrote it in between: read again (any other error is thrown)
+            }
+        }
+        throw RPCError.server(code: 0, message: "\(document) kept changing; not unregistered")
     }
 }
 

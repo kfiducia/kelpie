@@ -19,6 +19,24 @@ public enum AgentLabels {
     /// The last turn a person looked at, on any client (herdr-app `docs/labels.md`): a finished
     /// turn above it is news ("done"), at or below it the agent is idle. Raised on looking.
     public static let seen = "herdr.seen"
+    /// `<turn>|<epoch ms>|<kind>|<text>` while the agent stands by an ask made on that turn
+    /// (fleet-spaces/ask.js `activeAsk`): it asked with herdr-ask and is waiting on the answer.
+    public static let ask = "fleet.ask"
+
+    /// The ask the agent still stands by: its label names the turn it's on, and it isn't at
+    /// work again. Read exactly as the Mac's sender does (`status_item::asking`), so the phone
+    /// and the Live Activity count the same agents.
+    public static func standingAsk(_ labels: [String: String], turn: UInt64, working: Bool)
+        -> (askedAt: UInt64, text: String)? {
+        guard !working, let raw = labels[ask] else { return nil }
+        // Four fields, the last one the rest of the label: the text may hold `|` itself (the
+        // Mac's `splitn(4, '|')`, fleet's `parts.slice(3).join("|")`). The turn must parse and
+        // match, as the Mac's `parse::<u64>` does.
+        let parts = raw.split(separator: "|", maxSplits: 3, omittingEmptySubsequences: false)
+        guard parts.count == 4, let asked = UInt64(parts[0]), asked == turn else { return nil }
+        let at = UInt64(parts[1]) ?? 0
+        return (at, String(parts[3]))
+    }
 
     /// `herdr.seen` as a turn; nil when it's missing or unreadable (which isn't 0).
     public static func seenTurn(_ labels: [String: String]) -> UInt64? {

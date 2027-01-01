@@ -9,6 +9,53 @@ final class HerdrTerminalView: TerminalView {
     /// Called on the main thread with an engine reply.
     var onAutomaticReply: ((ArraySlice<UInt8>) -> Void)?
 
+    // Keyboard traits SwiftTerm doesn't declare, so UIKit would use its defaults (on). It finds
+    // them by selector, hence `@objc`. `apply(_:)` sets the first two from `TerminalTyping.traits`;
+    // Writing Tools is always off.
+    @objc var inlinePredictionType: UITextInlinePredictionType = .no
+    @objc var mathExpressionCompletionType: UITextMathExpressionCompletionType = .no
+    /// Writing Tools would rewrite text the program on the other end already has.
+    @objc var writingToolsBehavior: UIWritingToolsBehavior = .none
+
+    /// Traits changed while the keyboard was composing: it's refreshed once that's over.
+    private(set) var needsKeyboardRefresh = false
+
+    /// Takes the traits; the keyboard reads them when it appears, so one that's up is refreshed.
+    func apply(_ traits: TerminalTyping.Traits) {
+        autocorrectionType = traits.autocorrect ? .yes : .no
+        spellCheckingType = traits.spellCheck ? .yes : .no
+        inlinePredictionType = traits.inlinePrediction ? .yes : .no
+        mathExpressionCompletionType = traits.mathCompletion ? .yes : .no
+        needsKeyboardRefresh = true
+        refreshKeyboardIfNeeded()
+    }
+
+    /// Makes the keyboard forget what was typed to the program before (a correction must not
+    /// send backspaces into the one there now) and read the traits again. It stays up. Not
+    /// while composing: that would drop the marked text.
+    func refreshKeyboardIfNeeded() {
+        guard needsKeyboardRefresh else { return }
+        guard markedTextRange == nil else { return waitForComposition() }
+        needsKeyboardRefresh = false
+        resetInputBuffer()
+        if isFirstResponder { reloadInputViews() }
+    }
+
+    private var compositionWait: Task<Void, Never>?
+
+    /// A cancelled composition sends nothing and SwiftTerm doesn't say it ended: look again
+    /// until it has.
+    private func waitForComposition() {
+        guard compositionWait == nil else { return }
+        compositionWait = Task { [weak self] in
+            while self?.markedTextRange != nil {
+                try? await Task.sleep(for: .milliseconds(200))
+            }
+            self?.compositionWait = nil
+            self?.refreshKeyboardIfNeeded()
+        }
+    }
+
     // Engine replies arrive here; typing goes through `send(data:)` to the delegate.
     nonisolated override func send(source: SwiftTerm.Terminal, data: ArraySlice<UInt8>) {
         let bytes = Array(data)
@@ -57,6 +104,18 @@ final class TerminalSession: NSObject {
     let keepsDeskSize: Bool
     /// Keep desk size: the desk's grid, and what the typing viewer last told the core.
     private(set) var grid: DeskGrid?
+    /// The machine's connection dropped and waiting for the next one gave up ("Couldn't
+    /// reconnect"): a refresh must attach anew. Never set when the program ended or the attach
+    /// itself was refused: those keep their message on screen.
+    var needsReattach: Bool { phase == .ended && lostConnection }
+    private var lostConnection = false
+
+    /// Whether an attach failed because the connection closed, not because the core said no or
+    /// was slow (a timeout on a live link): only then is waiting for the next connection right.
+    private static func lostConnection(_ error: Error) -> Bool {
+        if case RPCError.closed = error { return true }
+        return false
+    }
     /// Keep desk size: the observer's channel, the one drawn. `target` is the typing viewer.
     private var watching: UInt32?
     /// Keep desk size: the view was sized for a new grid or text size; the host lays out again.
@@ -83,7 +142,7 @@ final class TerminalSession: NSObject {
     var noticeWhenLive: String?
     private var client: FramedClient
     /// Which of the machine's connections `client` is; a newer one means re-attach.
-    private var epoch: Int
+    private(set) var epoch: Int
     /// Waits for the machine's next connection after this one dropped (nil: gave up).
     private let reconnect: (Int) async -> (FramedClient, Int)?
     /// Where typing goes right now; nil while (re)attaching, so keys aren't sent into the void.
@@ -127,15 +186,24 @@ final class TerminalSession: NSObject {
     private var noticeExpiry: Task<Void, Never>?
     var fontSize: CGFloat { didSet { applyFont() } }
 
-    /// iOS autocorrect and spell check while typing. A corrected word is replaced in the
-    /// terminal by backspaces and the new text (SwiftTerm's `replace(_:withText:)`).
+    /// The person's Autocorrect choice. It only counts while `terminal` has an agent in front.
+    /// A corrected word is replaced in the terminal by backspaces and the new text (SwiftTerm's
+    /// `replace(_:withText:)`).
     var autocorrect = false {
-        didSet {
-            view.autocorrectionType = autocorrect ? .yes : .no
-            view.spellCheckingType = autocorrect ? .yes : .no
-            // The keyboard reads its traits when it appears: refresh one that's up.
-            if view.isFirstResponder { view.reloadInputViews() }
-        }
+        didSet { applyTraits() }
+    }
+    /// The terminal as the list has it now (nil: unknown), for what runs in front.
+    var terminal: HerdrKit.Terminal? {
+        didSet { applyTraits() }
+    }
+    private var traits = TerminalTyping.traits(autocorrect: false, terminal: nil)
+
+    /// Only a change reaches the keyboard: `terminal` changes with every status.
+    private func applyTraits() {
+        let now = TerminalTyping.traits(autocorrect: autocorrect, terminal: terminal)
+        guard now != traits else { return }
+        traits = now
+        view.apply(now)
     }
 
     init(address: String, client: FramedClient, epoch: Int, fontSize: CGFloat, keepsDeskSize: Bool = false,
@@ -261,6 +329,7 @@ final class TerminalSession: NSObject {
             guard let (client, epoch) = await reconnect(epoch) else {
                 if phase == .reattaching {
                     phase = .ended
+                    lostConnection = true
                     report("Couldn't reconnect. Close and pull down on the list to try again.")
                 }
                 return
@@ -313,7 +382,10 @@ final class TerminalSession: NSObject {
         } catch {
             if phase == expected {
                 phase = .ended
-                report("Couldn't open this terminal: \(error.localizedDescription)")
+                // The connection went (not the core refusing): coming back may attach again.
+                lostConnection = Self.lostConnection(error)
+                report(Close.isGone(error) ? "This terminal was closed on its machine. Go back and pick another."
+                                           : "Couldn't open this terminal: \(error.localizedDescription)")
             }
         }
     }
@@ -360,7 +432,10 @@ final class TerminalSession: NSObject {
         } catch {
             if phase == expected {
                 phase = .ended
-                report("Couldn't open this terminal: \(error.localizedDescription)")
+                // The connection went (not the core refusing): coming back may attach again.
+                lostConnection = Self.lostConnection(error)
+                report(Close.isGone(error) ? "This terminal was closed on its machine. Go back and pick another."
+                                           : "Couldn't open this terminal: \(error.localizedDescription)")
             }
         }
     }
@@ -520,7 +595,7 @@ final class TerminalSession: NSObject {
         DispatchQueue.main.async { [weak view] in view?.resetInputBuffer() }
     }
 
-    enum QuickKey { case up, down, left, right, enter, newline, escape, tab, pageDown, bottom }
+    enum QuickKey { case up, down, left, right, enter, newline, escape, tab, slash, pageDown, bottom }
 
     /// A key from the strip under the terminal, sent the way the keyboard would: arrows follow
     /// the program's cursor-key mode (some menus switch to application mode, ESC O A).
@@ -540,13 +615,24 @@ final class TerminalSession: NSObject {
         case .newline: "\n"
         case .escape: "\u{1b}"
         case .tab: "\t"
+        // On the keyboard only behind 123: the start of a slash command or skill.
+        case .slash: "/"
         // Page Down is the Mac's fn+↓; Ctrl+End jumps to the end (Claude Code: scroll to bottom).
         case .pageDown: "\u{1b}[6~"
         case .bottom: "\u{1b}[1;5F"
         }
-        echo.input(.other, at: .now)
-        outgoing.yield(.typed(Data(bytes.utf8)))
-        forgetTyped()
+        for step in TerminalTyping.steps(for: bytes.utf8, composing: view.markedTextRange != nil) {
+            switch step {
+            // SwiftTerm sends it through the delegate below, at once: ahead of the key.
+            case .commitComposition: view.unmarkText()
+            // Takes the marked text out of the keyboard's buffer; none of it was ever sent.
+            case .discardComposition: view.setMarkedText(nil, selectedRange: NSRange(location: 0, length: 0))
+            case .send:
+                echo.input(.other, at: .now)
+                outgoing.yield(.typed(Data(bytes.utf8)))
+            case .forgetTyped: forgetTyped()
+            }
+        }
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
 
@@ -615,6 +701,7 @@ final class TerminalSession: NSObject {
 extension TerminalSession: @preconcurrency TerminalViewDelegate {
     func sizeChanged(source: TerminalView, newCols: Int, newRows: Int) {
         guard newCols > 0, newRows > 0 else { return }
+        Diagnostics.burst("terminal size", "terminal size: \(newCols)x\(newRows) (\(phase))")
         wantedSize = (newCols, newRows)
         echo.reset()
         // At the desk's size the frame is the grid: nothing to tell the core, only a check that
@@ -642,9 +729,9 @@ extension TerminalSession: @preconcurrency TerminalViewDelegate {
         echo.input(LocalEcho.key(bytes), at: .now)
         redrawEcho()
         outgoing.yield(.typed(Data(bytes)))
-        // Tab, Enter, Esc, arrows, Ctrl keys: the program may rewrite the line. (Not DEL:
-        // a correction itself is backspaces, mid-way through SwiftTerm's own edit.)
-        if bytes.contains(where: { $0 < 0x20 }) { forgetTyped() }
+        if TerminalTyping.rewritesLine(bytes) { forgetTyped() }
+        // A composition that just ended: after SwiftTerm has finished with its buffer.
+        if view.needsKeyboardRefresh { DispatchQueue.main.async { [weak view] in view?.refreshKeyboardIfNeeded() } }
     }
 
     func scrolled(source: TerminalView, position: Double) {

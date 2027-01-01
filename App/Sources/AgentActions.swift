@@ -14,10 +14,14 @@ extension AppModel {
     }
 
     /// The terminal is open on screen: it isn't unread any more, and its turn is seen
-    /// (`herdr.seen`), here, on the desk and on the Live Activity. Callers make sure the screen is
-    /// really in front of someone (the app active), as the label's rules ask.
+    /// (`herdr.seen`), here, on the desk and on the Live Activity; and a prompt it's waiting on is
+    /// seen, so the banner never announces it later. Callers make sure the screen is really in
+    /// front of someone (the app active), as the label's rules ask.
     func opened(_ row: Row) {
         let row = current(row)
+        markPromptsSeen([row])
+        // Its banner card has done its job: it doesn't come back after this screen.
+        if bannerShowing.map({ PromptsSeen.agent(of: $0) == row.agentKey }) == true { bannerShowing = nil }
         let t = row.item.terminal
         let changes = AgentMark.opened(t.labels, turn: t.turn, now: Date())
         guard !changes.isEmpty else { return }

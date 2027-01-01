@@ -104,20 +104,33 @@ public enum PushRelay {
         public var activityToken: ActivityTokenChange
         public var rotate: Bool
         public var revoke: Bool
+        /// Issue (or re-issue) the send token for each label: one per Mac.
+        public var issueTokens: [String]?
+        /// Revoke the send token for each label (`PushRelay.legacyLabel`: the original one).
+        public var revokeTokens: [String]?
+        /// Restart each label's 90 days (`PairingExpiry`): the phone reached that Mac.
+        public var renewTokens: [String]?
 
         public init(challenge: String, apnsToken: String? = nil, activityToken: ActivityTokenChange = .unchanged,
-                    rotate: Bool = false, revoke: Bool = false) {
+                    rotate: Bool = false, revoke: Bool = false, issueTokens: [String]? = nil, revokeTokens: [String]? = nil,
+                    renewTokens: [String]? = nil) {
             self.challenge = challenge
             self.apnsToken = apnsToken
             self.activityToken = activityToken
             self.rotate = rotate
             self.revoke = revoke
+            self.issueTokens = issueTokens
+            self.revokeTokens = revokeTokens
+            self.renewTokens = renewTokens
         }
 
         enum CodingKeys: String, CodingKey {
             case challenge, rotate, revoke
             case apnsToken = "apns_token"
             case activityToken = "activity_token"
+            case issueTokens = "issue_tokens"
+            case revokeTokens = "revoke_tokens"
+            case renewTokens = "renew_tokens"
         }
 
         public func encode(to encoder: Encoder) throws {
@@ -131,7 +144,23 @@ public enum PushRelay {
             }
             if rotate { try c.encode(true, forKey: .rotate) }
             if revoke { try c.encode(true, forKey: .revoke) }
+            try c.encodeIfPresent(issueTokens, forKey: .issueTokens)
+            try c.encodeIfPresent(revokeTokens, forKey: .revokeTokens)
+            try c.encodeIfPresent(renewTokens, forKey: .renewTokens)
         }
+    }
+
+    /// The device's original send token (from registration or rotation), as a label to revoke.
+    public static let legacyLabel = "legacy"
+    /// The relay takes at most this many labels in one issue_tokens, revoke_tokens or renew_tokens.
+    public static let maxLabelsPerUpdate = 16
+
+    /// A fresh label for one Mac's send token: random, so the relay never learns a Mac's name.
+    public static func newLabel() -> String {
+        var bytes = [UInt8](repeating: 0, count: 16)
+        for i in bytes.indices { bytes[i] = UInt8.random(in: 0...255) }
+        return Data(bytes).base64EncodedString().replacingOccurrences(of: "+", with: "-")
+            .replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
     }
 
     /// The exact bytes to sign and send: the assertion covers these, so build them once.
@@ -213,11 +242,36 @@ public enum PushRelay {
         }
     }
 
-    /// The answer to an update: a new send token only when it asked to rotate.
+    /// The answer to an update: a new send token when it asked to rotate; one per label for
+    /// `issue_tokens`; for `revoke_tokens`, whether each label existed; for `renew_tokens`, whether
+    /// each was live (and is renewed). `expiresMs`: when each issued or renewed token expires, on
+    /// the relay's clock (an older relay sends none).
     public struct Updated: Decodable, Equatable, Sendable {
         public var sendToken: String?
+        public var sendTokens: [String: String]?
+        public var revoked: [String: Bool]?
+        public var renewed: [String: Bool]?
+        public var expiresMs: [String: UInt64]?
+        /// APNs called this phone's alert token dead and the relay deleted it: send a token again
+        /// (`PushRepair`). Absent (nil) when it's fine, and from an older relay.
+        public var apnsTokenDead: Bool?
+
+        public init(sendToken: String? = nil, sendTokens: [String: String]? = nil, revoked: [String: Bool]? = nil,
+                    renewed: [String: Bool]? = nil, expiresMs: [String: UInt64]? = nil, apnsTokenDead: Bool? = nil) {
+            self.sendToken = sendToken
+            self.sendTokens = sendTokens
+            self.revoked = revoked
+            self.renewed = renewed
+            self.expiresMs = expiresMs
+            self.apnsTokenDead = apnsTokenDead
+        }
+
         enum CodingKeys: String, CodingKey {
             case sendToken = "send_token"
+            case sendTokens = "send_tokens"
+            case revoked, renewed
+            case expiresMs = "expires_ms"
+            case apnsTokenDead = "apns_token_dead"
         }
     }
 
@@ -269,6 +323,43 @@ public struct RelayState: Codable, Equatable, Sendable {
     /// relay drops a device after 60 days without one (pushes don't count), so the phone checks in
     /// weekly. Not secret. Absent in state stored before it existed: that checks in at once.
     public var lastSyncMs: UInt64?
+    /// One send token per Mac, by its `MacKey` (its core id where known, else its name; stored
+    /// by name before ids and moved onto ids as they're learned): each Mac's device record carries
+    /// only its own, so removing a Mac revokes just that one. Absent in state stored before it existed.
+    public var machineTokens: [String: MachineToken]?
+    /// The original send token (`sendToken`, label `legacy`) has been revoked at the relay. Set
+    /// only when the relay confirms that revoke (never at registration): until then a Mac without
+    /// its own token keeps the original one in its record.
+    public var legacyRevoked: Bool?
+    /// Labels chosen for Macs whose token is being issued (saved before asking the relay, so a
+    /// retry re-issues the same label instead of leaving an orphan at the relay).
+    public var pendingLabels: [String: String]?
+
+    /// The original token for a Mac without its own, until it's revoked.
+    public var legacyEntry: DeviceRecord.Relay? { legacyRevoked == true ? nil : entry }
+
+    public struct MachineToken: Codable, Equatable, Sendable {
+        public var label: String
+        public var sendToken: String
+        /// When the relay last issued or renewed this token (ms; derived from `expiresMs`, so on the
+        /// relay's clock): renewals go at most about once a day (`PairingExpiry`). Absent in state
+        /// stored before expiry.
+        public var renewedMs: UInt64?
+        /// When the relay will stop it unless it's renewed first (the relay's clock, ms).
+        public var expiresMs: UInt64?
+        public init(label: String, sendToken: String, renewedMs: UInt64? = nil, expiresMs: UInt64? = nil) {
+            self.label = label
+            self.sendToken = sendToken
+            self.renewedMs = renewedMs
+            self.expiresMs = expiresMs
+        }
+        enum CodingKeys: String, CodingKey {
+            case label
+            case sendToken = "send_token"
+            case renewedMs = "renewed_ms"
+            case expiresMs = "expires_ms"
+        }
+    }
 
     public init(url: String, deviceID: String, sendToken: String, keyID: String, environment: String,
                 apnsToken: String, activityToken: String? = nil, lastSyncMs: UInt64? = nil) {
@@ -285,6 +376,9 @@ public struct RelayState: Codable, Equatable, Sendable {
     enum CodingKeys: String, CodingKey {
         case url, environment
         case lastSyncMs = "last_sync_ms"
+        case machineTokens = "machine_tokens"
+        case legacyRevoked = "legacy_revoked"
+        case pendingLabels = "pending_labels"
         case deviceID = "device_id"
         case sendToken = "send_token"
         case keyID = "key_id"
@@ -292,8 +386,29 @@ public struct RelayState: Codable, Equatable, Sendable {
         case activityToken = "activity_token"
     }
 
-    /// What goes in the device record for the Macs.
+    /// The original token as a record entry (older builds only; kept for tests and migration).
     public var entry: DeviceRecord.Relay { .init(url: url, sendToken: sendToken) }
+
+    /// What goes in each Mac's device record: its own token, by `MacKey`.
+    public var machineEntries: [String: DeviceRecord.Relay] {
+        (machineTokens ?? [:]).mapValues { .init(url: url, sendToken: $0.sendToken) }
+    }
+
+    /// Whether there may be a token of this Mac's own at the relay to revoke: one it holds, or a
+    /// label being issued (the answer may have been lost after the relay issued it).
+    public func holdsToken(for key: String) -> Bool {
+        machineTokens?[key] != nil || pendingLabels?[key] != nil
+    }
+
+    /// The relay refused to issue these Macs a token (an older relay's 400, or the 32-token cap's
+    /// 409, which issue nothing): the labels created for this attempt are dropped, so removing one
+    /// of them doesn't queue a revoke of a label the relay never held (they keep the shared token).
+    /// `carriedOver`: Macs whose label came from an earlier attempt whose answer may have been
+    /// lost. The relay may hold that token though the phone never got it, so the label stays in
+    /// `pendingLabels` (`holdsToken`) and removing the Mac still queues its revoke.
+    public mutating func issueDeferred(_ keys: [String], carriedOver: Set<String> = []) {
+        for key in keys where !carriedOver.contains(key) { pendingLabels?[key] = nil }
+    }
 }
 
 /// What to tell the relay next, given what it was last told and what the phone has now.
@@ -308,10 +423,12 @@ public enum RelayPlan: Equatable, Sendable {
     /// The relay expires a device after 60 days without a signed update; check in well before.
     public static let checkInAfterMs: UInt64 = 7 * 24 * 3600 * 1000
 
+    /// `resendAPNs`: send the APNs token even when the relay was already told it (`PushRepair`: the
+    /// relay may have deleted it after APNs called it dead).
     public static func step(stored: RelayState?, url: URL, environment: String, apnsToken: String, activityToken: String?,
-                            nowMs: UInt64) -> RelayPlan {
+                            nowMs: UInt64, resendAPNs: Bool = false) -> RelayPlan {
         guard let stored, stored.url == url.absoluteString, stored.environment == environment else { return .register }
-        let apns = stored.apnsToken == apnsToken ? nil : apnsToken
+        let apns = stored.apnsToken == apnsToken && !resendAPNs ? nil : apnsToken
         let activity: PushRelay.ActivityTokenChange = switch (stored.activityToken, activityToken) {
         case let (old, new) where old == new: .unchanged
         case (_, let new?): .set(new)
