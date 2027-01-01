@@ -69,7 +69,7 @@ public protocol PairFront: AnyObject, Sendable {
 }
 
 /// The pairing that is live now, for the signal path: Ctrl-C, SIGTERM or SIGHUP must remove
-/// its line and socket, and any self-test line, whatever the session is doing. A pairing is
+/// its line and socket, keys it was just adding, and any self-test line, whatever the session is doing. A pairing is
 /// started under the same lock `cleanup` takes, so a line can't be written after the cleanup
 /// looked: once `cleanup` has begun, `start` refuses.
 public final class LivePairing: @unchecked Sendable {
@@ -78,7 +78,14 @@ public final class LivePairing: @unchecked Sendable {
     private var closing = false
     public let probeLines: ProbeLines
 
-    public init(probeLines: ProbeLines = ProbeLines()) { self.probeLines = probeLines }
+    /// Where the signal path says that keys were left behind: the front end is silent by then.
+    let warn: @Sendable (String) -> Void
+
+    public init(probeLines: ProbeLines = ProbeLines(),
+                warn: @escaping @Sendable (String) -> Void = { FileHandle.standardError.write(Data("kelpie-pair: \($0)\n".utf8)) }) {
+        self.probeLines = probeLines
+        self.warn = warn
+    }
 
     /// Runs `make` (which writes the bootstrap line) and records its pairing; nil once the
     /// cleanup has begun.
@@ -100,8 +107,12 @@ public final class LivePairing: @unchecked Sendable {
             closing = true
             return pairing
         }
+        // Keys not announced yet ("Device paired") come off too.
+        let withdrawal = current?.withdraw()
         current?.cleanup()
         probeLines.cleanup()
+        // Last: the desktop app shows the last line on stderr when the helper stops early.
+        if case .keysRemain(let reason)? = withdrawal { warn(PairSession.keysRemain(reason)) }
     }
 }
 
@@ -213,7 +224,12 @@ public final class PairSession: @unchecked Sendable {
     /// The exit status: 0 when keys were added and kept, 1 otherwise.
     public func run() async -> Int32 {
         let sink = self.sink
-        front.start { sink.yield(.command($0)) }
+        // Seen here as well as in the stream: a cancel can be queued behind the pairing's result.
+        let stopAsked = Flag()
+        front.start { command in
+            if command == .cancel || command == .done { stopAsked.set() }
+            sink.yield(.command(command))
+        }
         var iterator = events.makeAsyncIterator()
         var round = 0
         var testedOnce = false
@@ -309,7 +325,7 @@ public final class PairSession: @unchecked Sendable {
             }
             ticker.cancel()
 
-            guard let outcome else {
+            guard var outcome else {
                 // A fresh code: this one goes, line and socket, once its accept loop has
                 // stopped (unused and unanswered, it stops at its next 200 ms poll).
                 serving.cancel()
@@ -318,19 +334,37 @@ public final class PairSession: @unchecked Sendable {
                 live.set(nil)
                 continue
             }
+            var withdrawal = Pairing.Withdrawal.nothingAdded
             if outcome == .cancelled {
-                // A phone mid-confirmation gets its decline before the socket goes.
+                // The right code may have been typed just before: then its keys are being written,
+                // or already are. A phone mid-confirmation gets its decline before the socket goes.
                 serving.cancel()
+                withdrawal = await Posix.blocking { pairing.withdraw() }
                 await Self.settle(serving)
             }
             pairing.cleanup()
+            // The keys are in, but nobody has been told. Someone who stopped meanwhile would never
+            // see "Device paired" and its Revoke, so that is a cancel; otherwise it is final now.
+            if case .enrolled = outcome, stopAsked.isSet || !pairing.commit() {
+                outcome = .cancelled
+                withdrawal = await Posix.blocking { pairing.withdraw() }
+            }
             live.set(nil)
 
             switch outcome {
             case .enrolled(let name, let offered, let added):
                 return await paired(name: name, offered: offered, added: added, pairing: pairing, iterator: &iterator)
             case .cancelled:
-                return end(.cancelled, "Cancelled. Nothing was added.", canRetry: false, iterator: &iterator, pairing: pairing)
+                switch withdrawal {
+                case .nothingAdded:
+                    return end(.cancelled, "Cancelled. Nothing was added.", canRetry: false, iterator: &iterator, pairing: pairing)
+                case .removed:
+                    return end(.cancelled, "Cancelled. The phone's keys had just been added and were removed again.",
+                               canRetry: false, iterator: &iterator, pairing: pairing)
+                case .keysRemain(let reason):
+                    _ = end(.failed, Self.keysRemain(reason), canRetry: false, iterator: &iterator, pairing: pairing)
+                    return 0
+                }
             default:
                 let (reason, message) = Self.describe(outcome, lastTyped: lastTyped, tries: settings.pairing.tries)
                 if await endAndAskRetry(reason, message, pairing: pairing, iterator: &iterator) { continue }
@@ -339,16 +373,27 @@ public final class PairSession: @unchecked Sendable {
         }
     }
 
+    static func keysRemain(_ reason: String) -> String {
+        "Cancelled, but the phone's keys had just been added and couldn't be removed (\(reason)). Remove them with kelpie-pair list and kelpie-pair revoke."
+    }
+
     func secondsLeft(_ pairing: Pairing) -> Int { max(0, pairing.bootstrap.expires - settings.pairing.now()) }
 
     /// Waits for a cancelled `serve` to return, for at most 2 s (a phone mid-confirmation gets
     /// its decline first). `cleanup` waits for the pollers itself; this lets the outcome land.
     static func settle<T: Sendable>(_ serving: Task<T, Never>) async {
-        _ = await withTaskGroup(of: Void.self) { group in
-            group.addTask { _ = await serving.value }
-            group.addTask { try? await Task.sleep(for: .seconds(2)) }
-            await group.next()
-            group.cancelAll()
+        // Not a task group: that would wait for `serving` however long it took.
+        await withCheckedContinuation { continuation in
+            let once = Once<Void>(continuation)
+            let timer = Task {
+                try? await Task.sleep(for: .seconds(2))
+                once.resume(())
+            }
+            once.onResume { timer.cancel() }
+            Task {
+                _ = await serving.value
+                once.resume(())
+            }
         }
     }
 

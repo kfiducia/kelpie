@@ -24,7 +24,7 @@ resolved first, so a symbolic link to the copy inside the bundle doesn't help.
 | `busy` | `message` | A `fresh` arrived while a phone is using the code; nothing changed. |
 | `paired` | `phone`, `fingerprints`, `keys`, `alreadyPresent` | The keys were added. `fingerprints` are the SHA256 fingerprints of the lines added now, `keys` their types in the same order. `alreadyPresent` counts offered keys that were already there (not added, so not revocable here). Offer Revoke and Done. Only `revoke`, `done` and `cancel` count from here; anything else is `rejected`, so a double-submitted `confirm` can't end this step. |
 | `revoked` | `fingerprints`, `problem` | After `revoke`: the lines were removed, or `problem` says what went wrong (they may still be there). |
-| `error` | `reason`, `message`, `canRetry` | The pairing ended without adding keys. Show `message`. With `canRetry` true, offer a new code (`fresh`) or Done. `reason` is one of `preflight`, `selftest`, `declined`, `timeout`, `expired`, `phone_left`, `invalid_offer`, `used`, `failed`, `cancelled`. |
+| `error` | `reason`, `message`, `canRetry` | The pairing ended without keeping keys (if a cancel came just as they were added and they couldn't be removed again, `reason` is `failed`, `message` says so and the exit status is 0). Show `message`. With `canRetry` true, offer a new code (`fresh`) or Done. `reason` is one of `preflight`, `selftest`, `declined`, `timeout`, `expired`, `phone_left`, `invalid_offer`, `used`, `failed`, `cancelled`. |
 | `rejected` | `message` | A command was ignored: a line the helper couldn't read, or a command that means nothing in the current state (`confirm` with no `offer` waiting, `revoke` before `paired`, `fresh` or `confirm` after `paired`). The state is unchanged. |
 | `finished` | `summary` | Last event; the helper exits next. `summary` (or `null`) is safe to show or log: it holds no secret. |
 
@@ -39,7 +39,7 @@ the pasteboard.
 | `{"cmd":"fresh"}` | while a code is shown, or after an `error` with `canRetry` | Throws the code away (its line and socket are removed) and mints a new one: a new `code` event follows. Refused with `busy` once a phone is using the code. |
 | `{"cmd":"revoke"}` | after `paired` | Removes exactly the lines just added, then finishes. |
 | `{"cmd":"done"}` | any time | Finishes. While a code is shown or a phone waits, this cancels (the phone is declined). |
-| `{"cmd":"cancel"}` | any time | Cancels and cleans up. |
+| `{"cmd":"cancel"}` | any time | Cancels and cleans up. Keys added a moment before (the right code was typed, but `paired` hasn't been sent) are removed again, though the phone may already have been told it paired; after `paired` it is the same as `done`. |
 | end of input | any time | Same as `cancel`: closing the window ends the pairing and removes its line. |
 
 ## Time limits
@@ -50,10 +50,11 @@ offer (`error` `timeout`).
 
 ## Exit status
 
-0 when keys were added and kept (or a revoke failed and they may remain), 1 when nothing was
+0 when keys were added and kept (or removing them failed and they may remain), 1 when nothing was
 added or they were revoked, 2 for a usage error. SIGINT, SIGTERM and SIGHUP remove the line and
 socket and exit with 128 plus the signal, without a `finished` event: treat the process ending
-before `finished` as a cancel.
+before `finished` as a cancel, and show the last line on stderr if there is one: it says when keys
+that had just been added couldn't be removed.
 
 ## Example
 
